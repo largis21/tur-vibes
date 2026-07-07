@@ -1,4 +1,4 @@
-import type { IconType } from "react-icons";
+import type { IconType } from 'react-icons'
 import {
   PiX,
   PiList,
@@ -19,28 +19,28 @@ import {
   PiMapPin,
   PiFunnel,
   PiSortAscending,
-} from "react-icons/pi";
+} from 'react-icons/pi'
 
 type IconName =
-  | "close"
-  | "menu"
-  | "add"
-  | "backspace"
-  | "locate"
-  | "download"
-  | "stop"
-  | "trash"
-  | "cloud-offline"
-  | "trending-up"
-  | "resize"
-  | "cloud-download"
-  | "shield"
-  | "cog"
-  | "compass"
-  | "search"
-  | "location"
-  | "filter"
-  | "sort";
+  | 'close'
+  | 'menu'
+  | 'add'
+  | 'backspace'
+  | 'locate'
+  | 'download'
+  | 'stop'
+  | 'trash'
+  | 'cloud-offline'
+  | 'trending-up'
+  | 'resize'
+  | 'cloud-download'
+  | 'shield'
+  | 'cog'
+  | 'compass'
+  | 'search'
+  | 'location'
+  | 'filter'
+  | 'sort'
 
 const ICONS: Record<IconName, IconType> = {
   close: PiX,
@@ -51,10 +51,10 @@ const ICONS: Record<IconName, IconType> = {
   download: PiDownloadSimple,
   stop: PiStop,
   trash: PiTrash,
-  "cloud-offline": PiCloudSlash,
-  "trending-up": PiTrendUp,
+  'cloud-offline': PiCloudSlash,
+  'trending-up': PiTrendUp,
   resize: PiArrowsOut,
-  "cloud-download": PiCloudArrowDown,
+  'cloud-download': PiCloudArrowDown,
   shield: PiShieldCheck,
   cog: PiGear,
   compass: PiCompass,
@@ -62,27 +62,13 @@ const ICONS: Record<IconName, IconType> = {
   location: PiMapPin,
   filter: PiFunnel,
   sort: PiSortAscending,
-};
+}
 
-export function Icon({
-  name,
-  size = 20,
-  color = "currentColor",
-}: {
-  name: IconName;
-  size?: number;
-  color?: string;
-}) {
-  const Component = ICONS[name];
+export function Icon({ name, size = 20, color = 'currentColor' }: { name: IconName; size?: number; color?: string }) {
+  const Component = ICONS[name]
   if (!Component) {
-    if (import.meta.env.DEV) console.warn(`Icon: unknown name "${name}"`);
-    return null;
+    if (import.meta.env.DEV) console.warn(`Icon: unknown name "${name}"`)
+    return null
   }
-  return (
-    <Component
-      size={size}
-      color={color}
-      style={{ display: "block", flexShrink: 0 }}
-    />
-  );
+  return <Component size={size} color={color} style={{ display: 'block', flexShrink: 0 }} />
 }

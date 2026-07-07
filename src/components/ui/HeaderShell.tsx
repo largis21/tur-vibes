@@ -1,12 +1,12 @@
-import type { ReactNode } from "react";
-import { PiX } from "react-icons/pi";
+import type { ReactNode } from 'react'
+import { PiX } from 'react-icons/pi'
 
 export interface HeaderShellProps {
-  children: ReactNode;
-  onClose: () => void;
-  ariaLabel?: string;
-  title?: string;
-  subtitle?: ReactNode;
+  children: ReactNode
+  onClose: () => void
+  ariaLabel?: string
+  title?: string
+  subtitle?: ReactNode
 }
 
 /**
@@ -15,27 +15,21 @@ export interface HeaderShellProps {
  * button appended on the right. Place action buttons and a centered title
  * section as children.
  */
-export function HeaderShell({
-  children,
-  onClose,
-  ariaLabel,
-  title,
-  subtitle,
-}: HeaderShellProps) {
+export function HeaderShell({ children, onClose, ariaLabel, title, subtitle }: HeaderShellProps) {
   return (
     <div
       aria-label={ariaLabel}
       style={{
-        position: "absolute",
+        position: 'absolute',
         top: 16,
         left: 16,
         right: 16,
-        background: "rgba(17, 24, 39, 0.9)",
+        background: 'rgba(17, 24, 39, 0.9)',
         borderRadius: 16,
-        display: "flex",
-        alignItems: "center",
+        display: 'flex',
+        alignItems: 'center',
         gap: 8,
-        padding: "12px 16px",
+        padding: '12px 16px',
         zIndex: 35,
       }}
     >
@@ -43,7 +37,7 @@ export function HeaderShell({
         <div style={{ lineHeight: 1.2 }}>
           <div
             style={{
-              color: "#ffffff",
+              color: '#ffffff',
               fontSize: 14,
               fontWeight: 700,
               marginTop: 0,
@@ -57,7 +51,7 @@ export function HeaderShell({
               style={{
                 fontSize: 11,
                 fontWeight: 400,
-                color: "rgba(255, 255, 255, 0.6)",
+                color: 'rgba(255, 255, 255, 0.6)',
               }}
             >
               {subtitle}
@@ -74,19 +68,15 @@ export function HeaderShell({
           width: 44,
           height: 44,
           borderRadius: 10,
-          background: "rgba(255,255,255,0.15)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
+          background: 'rgba(255,255,255,0.15)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
           flexShrink: 0,
         }}
       >
-        <PiX
-          size={20}
-          color="#fff"
-          style={{ display: "block", flexShrink: 0 }}
-        />
+        <PiX size={20} color="#fff" style={{ display: 'block', flexShrink: 0 }} />
       </button>
     </div>
-  );
+  )
 }

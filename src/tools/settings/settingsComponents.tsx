@@ -1,15 +1,7 @@
-import type { IconType } from "react-icons";
+import type { IconType } from 'react-icons'
 
-function SectionHeader({
-  icon,
-  title,
-  description,
-}: {
-  icon?: IconType;
-  title: string;
-  description?: string;
-}) {
-  const Icon = icon;
+function SectionHeader({ icon, title, description }: { icon?: IconType; title: string; description?: string }) {
+  const Icon = icon
 
   return (
     <div className="mt-1">
@@ -17,11 +9,9 @@ function SectionHeader({
         {Icon && <Icon size={14} className="block shrink-0" />}
         {title}
       </div>
-      {description ? (
-        <div className="text-gray-500 text-xs mt-0.5">{description}</div>
-      ) : null}
+      {description ? <div className="text-gray-500 text-xs mt-0.5">{description}</div> : null}
     </div>
-  );
+  )
 }
 
 export function SettingsSection({
@@ -30,15 +20,15 @@ export function SettingsSection({
   description,
   children,
 }: {
-  icon?: IconType;
-  title: string;
-  description?: string;
-  children: React.ReactNode;
+  icon?: IconType
+  title: string
+  description?: string
+  children: React.ReactNode
 }) {
   return (
     <div className="flex flex-col gap-2">
       <SectionHeader icon={icon} title={title} description={description} />
       {children}
     </div>
-  );
+  )
 }

@@ -1,5 +1,5 @@
-import { PiMapTrifold } from "react-icons/pi";
-import { defineTool } from "./defineTool";
+import { PiMapTrifold } from 'react-icons/pi'
+import { defineTool } from './defineTool'
 
 /**
  * Pseudo-tool that represents "no tool active". It only exists to centralize
@@ -7,17 +7,17 @@ import { defineTool } from "./defineTool";
  * the sidebar tool list.
  */
 export const defaultTool = defineTool({
-  id: "default",
-  title: "Map",
+  id: 'default',
+  title: 'Map',
   icon: PiMapTrifold,
   defaultUi: [
-    "compass",
-    "coordsBox",
-    "menuButton",
-    "steepnessButton",
-    "baseLayerButton",
-    "terrainButton",
-    "locateButton",
-    "searchButton",
+    'compass',
+    'coordsBox',
+    'menuButton',
+    'steepnessButton',
+    'baseLayerButton',
+    'terrainButton',
+    'locateButton',
+    'searchButton',
   ],
-});
+})

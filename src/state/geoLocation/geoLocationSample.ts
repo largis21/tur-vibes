@@ -1,21 +1,19 @@
 export type GeolocationSample = {
-  latitude: number;
-  longitude: number;
+  latitude: number
+  longitude: number
   /** Accuracy in meters. */
-  accuracy: number;
+  accuracy: number
   /** Altitude in meters above WGS84 ellipsoid, when available. */
-  altitude: number | null;
+  altitude: number | null
   /** Speed in m/s, when available. */
-  speed: number | null;
+  speed: number | null
   /** Heading in degrees clockwise from true north, when available. */
-  heading: number | null;
+  heading: number | null
   /** Wall-clock timestamp of the fix. */
-  timestamp: number;
-};
+  timestamp: number
+}
 
-export function createGeoLocationSample(
-  p: GeolocationPosition,
-): GeolocationSample {
+export function createGeoLocationSample(p: GeolocationPosition): GeolocationSample {
   return {
     latitude: p.coords.latitude,
     longitude: p.coords.longitude,
@@ -24,5 +22,5 @@ export function createGeoLocationSample(
     speed: p.coords.speed,
     heading: p.coords.heading,
     timestamp: p.timestamp,
-  };
+  }
 }

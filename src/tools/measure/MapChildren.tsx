@@ -1,57 +1,57 @@
-import type { Feature, LineString, Point, FeatureCollection } from "geojson";
-import { useMemo } from "react";
-import { Layer, Source } from "react-map-gl/maplibre";
-import { useMeasure } from "./context";
+import type { Feature, LineString, Point, FeatureCollection } from 'geojson'
+import { useMemo } from 'react'
+import { Layer, Source } from 'react-map-gl/maplibre'
+import { useMeasure } from './context'
 
 export function MeasureMapChildren() {
-  const { points, cursorPosition } = useMeasure();
+  const { points, cursorPosition } = useMeasure()
 
   const shape = useMemo<Feature<LineString>>(
     () => ({
-      type: "Feature",
+      type: 'Feature',
       properties: {},
       geometry: {
-        type: "LineString",
+        type: 'LineString',
         coordinates: points.map((p) => [p.longitude, p.latitude]),
       },
     }),
     [points],
-  );
+  )
 
   // Points for display
   const pointsFeature = useMemo<FeatureCollection<Point>>(
     () => ({
-      type: "FeatureCollection",
+      type: 'FeatureCollection',
       features: points.map((p) => ({
-        type: "Feature" as const,
+        type: 'Feature' as const,
         properties: {},
         geometry: {
-          type: "Point" as const,
+          type: 'Point' as const,
           coordinates: [p.longitude, p.latitude],
         },
       })),
     }),
     [points],
-  );
+  )
 
   // Preview line from last point to cursor
   const previewShape = useMemo<Feature<LineString> | null>(() => {
-    if (points.length === 0) return null;
-    const lastPoint = points[points.length - 1];
+    if (points.length === 0) return null
+    const lastPoint = points[points.length - 1]
     return {
-      type: "Feature",
+      type: 'Feature',
       properties: {},
       geometry: {
-        type: "LineString",
+        type: 'LineString',
         coordinates: [
           [lastPoint.longitude, lastPoint.latitude],
           [cursorPosition.longitude, cursorPosition.latitude],
         ],
       },
-    };
-  }, [points, cursorPosition]);
+    }
+  }, [points, cursorPosition])
 
-  if (points.length < 1 && !previewShape) return null;
+  if (points.length < 1 && !previewShape) return null
 
   return (
     <>
@@ -61,10 +61,10 @@ export function MeasureMapChildren() {
             id="measure-points"
             type="circle"
             paint={{
-              "circle-radius": 4,
-              "circle-color": "#f97316",
-              "circle-stroke-width": 1.5,
-              "circle-stroke-color": "#ffffff",
+              'circle-radius': 4,
+              'circle-color': '#f97316',
+              'circle-stroke-width': 1.5,
+              'circle-stroke-color': '#ffffff',
             }}
           />
         </Source>
@@ -75,12 +75,12 @@ export function MeasureMapChildren() {
             id="measure-line"
             type="line"
             paint={{
-              "line-color": "#f97316",
-              "line-width": 2.5,
+              'line-color': '#f97316',
+              'line-width': 2.5,
             }}
             layout={{
-              "line-cap": "round",
-              "line-join": "round",
+              'line-cap': 'round',
+              'line-join': 'round',
             }}
           />
         </Source>
@@ -91,18 +91,18 @@ export function MeasureMapChildren() {
             id="measure-preview"
             type="line"
             paint={{
-              "line-color": "#f97316",
-              "line-width": 2,
-              "line-dasharray": [0.5, 2],
-              "line-opacity": 0.6,
+              'line-color': '#f97316',
+              'line-width': 2,
+              'line-dasharray': [0.5, 2],
+              'line-opacity': 0.6,
             }}
             layout={{
-              "line-cap": "round",
-              "line-join": "round",
+              'line-cap': 'round',
+              'line-join': 'round',
             }}
           />
         </Source>
       )}
     </>
-  );
+  )
 }

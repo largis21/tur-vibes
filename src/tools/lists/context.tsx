@@ -1,115 +1,107 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useState,
-  type ReactNode,
-} from "react";
-import { STORAGE_KEYS, usePersistedState } from "../../lib/storage";
-import { z } from "zod";
+import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
+import { STORAGE_KEYS, usePersistedState } from '../../lib/storage'
+import { z } from 'zod'
 
 const ListItemSchema = z.object({
   id: z.string(),
   text: z.string(),
   checked: z.boolean(),
-});
+})
 
 const ListSchema = z.object({
   id: z.string(),
   name: z.string(),
   items: z.array(ListItemSchema),
   createdAt: z.number(),
-});
+})
 
-export type ListItem = z.infer<typeof ListItemSchema>;
-export type List = z.infer<typeof ListSchema>;
+export type ListItem = z.infer<typeof ListItemSchema>
+export type List = z.infer<typeof ListSchema>
 
 function isListArray(value: unknown): value is List[] {
-  if (!Array.isArray(value)) return false;
+  if (!Array.isArray(value)) return false
   return value.every((item) => {
     try {
-      ListSchema.parse(item);
-      return true;
+      ListSchema.parse(item)
+      return true
     } catch {
-      return false;
+      return false
     }
-  });
+  })
 }
 
 type ListsContextValue = {
-  lists: List[];
-  addList: (name: string) => void;
-  deleteList: (id: string) => void;
-  renameList: (id: string, name: string) => void;
-  addItem: (listId: string, text: string) => void;
-  deleteItem: (listId: string, itemId: string) => void;
-  toggleItem: (listId: string, itemId: string) => void;
-  editItem: (listId: string, itemId: string, text: string) => void;
-  reorderItems: (listId: string, fromIndex: number, toIndex: number) => void;
-  resetListCheckmarks: (listId: string) => void;
-  selectedListId: string | null;
-  selectList: (id: string | null) => void;
-};
+  lists: List[]
+  addList: (name: string) => void
+  deleteList: (id: string) => void
+  renameList: (id: string, name: string) => void
+  addItem: (listId: string, text: string) => void
+  deleteItem: (listId: string, itemId: string) => void
+  toggleItem: (listId: string, itemId: string) => void
+  editItem: (listId: string, itemId: string, text: string) => void
+  reorderItems: (listId: string, fromIndex: number, toIndex: number) => void
+  resetListCheckmarks: (listId: string) => void
+  selectedListId: string | null
+  selectList: (id: string | null) => void
+}
 
-const ListsContext = createContext<ListsContextValue | null>(null);
+const ListsContext = createContext<ListsContextValue | null>(null)
 
 export function ListsProvider({ children }: { children: ReactNode }) {
   const [lists, setLists] = usePersistedState<List[]>(STORAGE_KEYS.lists, [], {
     validate: isListArray,
-  });
-  const [selectedListId, setSelectedListId] = useState<string | null>(null);
+  })
+  const [selectedListId, setSelectedListId] = useState<string | null>(null)
 
   const addList = useCallback(
     (name: string) => {
-      const id = `list-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const id = `list-${Date.now()}-${Math.random().toString(36).slice(2)}`
       const newList: List = {
         id,
         name,
         items: [],
         createdAt: Date.now(),
-      };
-      setLists((prev) => [...prev, newList]);
-      setSelectedListId(id);
+      }
+      setLists((prev) => [...prev, newList])
+      setSelectedListId(id)
     },
     [setLists],
-  );
+  )
 
   const deleteList = useCallback(
     (id: string) => {
-      setLists((prev) => prev.filter((list) => list.id !== id));
+      setLists((prev) => prev.filter((list) => list.id !== id))
       if (selectedListId === id) {
-        setSelectedListId(null);
+        setSelectedListId(null)
       }
     },
     [setLists, selectedListId],
-  );
+  )
 
   const renameList = useCallback(
     (id: string, name: string) => {
-      setLists((prev) =>
-        prev.map((list) => (list.id === id ? { ...list, name } : list)),
-      );
+      setLists((prev) => prev.map((list) => (list.id === id ? { ...list, name } : list)))
     },
     [setLists],
-  );
+  )
 
   const addItem = useCallback(
     (listId: string, text: string) => {
       setLists((prev) =>
         prev.map((list) => {
           if (list.id === listId) {
-            const itemId = `item-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+            const itemId = `item-${Date.now()}-${Math.random().toString(36).slice(2)}`
             return {
               ...list,
               items: [...list.items, { id: itemId, text, checked: false }],
-            };
+            }
           }
-          return list;
+          return list
         }),
-      );
+      )
     },
     [setLists],
-  );
+  )
 
   const deleteItem = useCallback(
     (listId: string, itemId: string) => {
@@ -119,14 +111,14 @@ export function ListsProvider({ children }: { children: ReactNode }) {
             return {
               ...list,
               items: list.items.filter((item) => item.id !== itemId),
-            };
+            }
           }
-          return list;
+          return list
         }),
-      );
+      )
     },
     [setLists],
-  );
+  )
 
   const toggleItem = useCallback(
     (listId: string, itemId: string) => {
@@ -135,17 +127,15 @@ export function ListsProvider({ children }: { children: ReactNode }) {
           if (list.id === listId) {
             return {
               ...list,
-              items: list.items.map((item) =>
-                item.id === itemId ? { ...item, checked: !item.checked } : item,
-              ),
-            };
+              items: list.items.map((item) => (item.id === itemId ? { ...item, checked: !item.checked } : item)),
+            }
           }
-          return list;
+          return list
         }),
-      );
+      )
     },
     [setLists],
-  );
+  )
 
   const editItem = useCallback(
     (listId: string, itemId: string, text: string) => {
@@ -154,34 +144,32 @@ export function ListsProvider({ children }: { children: ReactNode }) {
           if (list.id === listId) {
             return {
               ...list,
-              items: list.items.map((item) =>
-                item.id === itemId ? { ...item, text } : item,
-              ),
-            };
+              items: list.items.map((item) => (item.id === itemId ? { ...item, text } : item)),
+            }
           }
-          return list;
+          return list
         }),
-      );
+      )
     },
     [setLists],
-  );
+  )
 
   const reorderItems = useCallback(
     (listId: string, fromIndex: number, toIndex: number) => {
       setLists((prev) =>
         prev.map((list) => {
           if (list.id === listId) {
-            const newItems = [...list.items];
-            const [removed] = newItems.splice(fromIndex, 1);
-            newItems.splice(toIndex, 0, removed);
-            return { ...list, items: newItems };
+            const newItems = [...list.items]
+            const [removed] = newItems.splice(fromIndex, 1)
+            newItems.splice(toIndex, 0, removed)
+            return { ...list, items: newItems }
           }
-          return list;
+          return list
         }),
-      );
+      )
     },
     [setLists],
-  );
+  )
 
   const resetListCheckmarks = useCallback(
     (listId: string) => {
@@ -191,18 +179,18 @@ export function ListsProvider({ children }: { children: ReactNode }) {
             return {
               ...list,
               items: list.items.map((item) => ({ ...item, checked: false })),
-            };
+            }
           }
-          return list;
+          return list
         }),
-      );
+      )
     },
     [setLists],
-  );
+  )
 
   const selectList = useCallback((id: string | null) => {
-    setSelectedListId(id);
-  }, []);
+    setSelectedListId(id)
+  }, [])
 
   return (
     <ListsContext.Provider
@@ -223,13 +211,13 @@ export function ListsProvider({ children }: { children: ReactNode }) {
     >
       {children}
     </ListsContext.Provider>
-  );
+  )
 }
 
 export function useLists() {
-  const context = useContext(ListsContext);
+  const context = useContext(ListsContext)
   if (!context) {
-    throw new Error("useLists must be used within ListsProvider");
+    throw new Error('useLists must be used within ListsProvider')
   }
-  return context;
+  return context
 }

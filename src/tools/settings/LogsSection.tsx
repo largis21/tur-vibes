@@ -1,22 +1,18 @@
-import { useSyncExternalStore } from "react";
-import { PiScroll } from "react-icons/pi";
-import { SettingsSection } from "./settingsComponents";
-import { logger } from "../../lib/logger";
+import { useSyncExternalStore } from 'react'
+import { PiScroll } from 'react-icons/pi'
+import { SettingsSection } from './settingsComponents'
+import { logger } from '../../lib/logger'
 
 interface LogsSectionProps {
-  onView: () => void;
+  onView: () => void
 }
 
 export function LogsSection({ onView }: LogsSectionProps) {
-  const entries = useSyncExternalStore(logger.subscribe, logger.getSnapshot);
-  const errorCount = entries.filter((e) => e.level === "error").length;
+  const entries = useSyncExternalStore(logger.subscribe, logger.getSnapshot)
+  const errorCount = entries.filter((e) => e.level === 'error').length
 
   return (
-    <SettingsSection
-      icon={PiScroll}
-      title="Logs"
-      description="View and filter app logs."
-    >
+    <SettingsSection icon={PiScroll} title="Logs" description="View and filter app logs.">
       <button
         onClick={onView}
         className="flex items-center justify-center gap-2 px-3.5 py-3 rounded-lg text-sm font-bold text-white bg-blue-500/20 border border-blue-500/50 w-full transition-colors duration-150 cursor-pointer hover:bg-blue-500/30"
@@ -25,10 +21,10 @@ export function LogsSection({ onView }: LogsSectionProps) {
         <span>View logs</span>
         {errorCount > 0 && (
           <span className="text-xs text-red-300 bg-red-500/30 px-2 py-0.5 rounded-full">
-            {errorCount} {errorCount === 1 ? "error" : "errors"}
+            {errorCount} {errorCount === 1 ? 'error' : 'errors'}
           </span>
         )}
       </button>
     </SettingsSection>
-  );
+  )
 }

@@ -7,31 +7,31 @@
  * non-protected entries.
  */
 
-import { safeGetJSON, safeSetJSON, STORAGE_KEYS } from "./storage";
+import { safeGetJSON, safeSetJSON, STORAGE_KEYS } from './storage'
 
-export type LogLevel = "debug" | "info" | "warn" | "error";
+export type LogLevel = 'debug' | 'info' | 'warn' | 'error'
 
 export interface LogData {
-  source?: string;
+  source?: string
   /** The ONLY canonical key for exceptions. Anything thrown goes here. */
-  error?: unknown;
-  op?: string;
-  id?: string | number;
-  count?: number;
-  durationMs?: number;
-  coords?: { latitude: number; longitude: number };
-  url?: string;
-  status?: number;
-  [key: string]: unknown;
+  error?: unknown
+  op?: string
+  id?: string | number
+  count?: number
+  durationMs?: number
+  coords?: { latitude: number; longitude: number }
+  url?: string
+  status?: number
+  [key: string]: unknown
 }
 
 export interface LogEntry {
-  id: string;
-  ts: number; // epoch ms
-  level: LogLevel;
-  message: string;
-  source?: string;
-  data?: Record<string, unknown>;
+  id: string
+  ts: number // epoch ms
+  level: LogLevel
+  message: string
+  source?: string
+  data?: Record<string, unknown>
 }
 
 // ----------------------------------------------------------------------------
@@ -39,16 +39,16 @@ export interface LogEntry {
 // ----------------------------------------------------------------------------
 
 /** In-memory entries, newest-first (index 0 = most recent). */
-let entries: LogEntry[] = [];
+let entries: LogEntry[] = []
 
 /** Cached snapshot reference. Only replaced when entries change. */
-let snapshot: LogEntry[] = [];
+let snapshot: LogEntry[] = []
 
 /** Subscription listeners. */
-const listeners = new Set<() => void>();
+const listeners = new Set<() => void>()
 
 /** Debounced flush guard. */
-let flushScheduled = false;
+let flushScheduled = false
 
 // ----------------------------------------------------------------------------
 // Persistence & retention
@@ -60,37 +60,34 @@ let flushScheduled = false;
  */
 function loadEntries(): void {
   try {
-    const persisted = safeGetJSON<unknown>(STORAGE_KEYS.logs, []);
+    const persisted = safeGetJSON<unknown>(STORAGE_KEYS.logs, [])
     if (!Array.isArray(persisted)) {
-      entries = [];
-      return;
+      entries = []
+      return
     }
     // Validate shape
-    const validated: LogEntry[] = [];
+    const validated: LogEntry[] = []
     for (const item of persisted) {
       if (
         item != null &&
-        typeof item === "object" &&
-        "id" in item &&
-        "ts" in item &&
-        "level" in item &&
-        "message" in item &&
-        typeof item.id === "string" &&
-        typeof item.ts === "number" &&
-        typeof item.message === "string" &&
-        (item.level === "debug" ||
-          item.level === "info" ||
-          item.level === "warn" ||
-          item.level === "error")
+        typeof item === 'object' &&
+        'id' in item &&
+        'ts' in item &&
+        'level' in item &&
+        'message' in item &&
+        typeof item.id === 'string' &&
+        typeof item.ts === 'number' &&
+        typeof item.message === 'string' &&
+        (item.level === 'debug' || item.level === 'info' || item.level === 'warn' || item.level === 'error')
       ) {
-        validated.push(item as LogEntry);
+        validated.push(item as LogEntry)
       }
     }
-    entries = validated;
-    snapshot = entries.slice();
+    entries = validated
+    snapshot = entries.slice()
   } catch {
-    entries = [];
-    snapshot = [];
+    entries = []
+    snapshot = []
   }
 }
 
@@ -104,37 +101,35 @@ function loadEntries(): void {
  * - Final retained = protected ∪ keptNonProtected, re-sorted newest-first.
  */
 function flush(): void {
-  flushScheduled = false;
+  flushScheduled = false
   try {
-    const now = Date.now();
-    const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+    const now = Date.now()
+    const sevenDaysMs = 7 * 24 * 60 * 60 * 1000
 
-    const protected_: LogEntry[] = [];
-    const nonProtected: LogEntry[] = [];
+    const protected_: LogEntry[] = []
+    const nonProtected: LogEntry[] = []
 
     for (const entry of entries) {
-      const age = now - entry.ts;
-      if (entry.level === "error" && age < sevenDaysMs) {
-        protected_.push(entry);
+      const age = now - entry.ts
+      if (entry.level === 'error' && age < sevenDaysMs) {
+        protected_.push(entry)
       } else {
-        nonProtected.push(entry);
+        nonProtected.push(entry)
       }
     }
 
     // Keep newest 500 from non-protected
-    const keptNonProtected = nonProtected.slice(0, 500);
+    const keptNonProtected = nonProtected.slice(0, 500)
 
     // Combine and sort newest-first
-    const retained = [...protected_, ...keptNonProtected].sort(
-      (a, b) => b.ts - a.ts,
-    );
+    const retained = [...protected_, ...keptNonProtected].sort((a, b) => b.ts - a.ts)
 
     // Trim in-memory array to match retained
-    entries = retained;
-    snapshot = entries.slice();
+    entries = retained
+    snapshot = entries.slice()
 
     // Persist
-    safeSetJSON(STORAGE_KEYS.logs, retained);
+    safeSetJSON(STORAGE_KEYS.logs, retained)
   } catch {
     // Never let logging throw
   }
@@ -144,9 +139,9 @@ function flush(): void {
  * Schedule a debounced flush (coalesce bursts within 50ms).
  */
 function schedule(): void {
-  if (flushScheduled) return;
-  flushScheduled = true;
-  setTimeout(flush, 50);
+  if (flushScheduled) return
+  flushScheduled = true
+  setTimeout(flush, 50)
 }
 
 // ----------------------------------------------------------------------------
@@ -159,25 +154,25 @@ function schedule(): void {
  * Returns { source?, data? } to be merged into LogEntry.
  */
 function serializeData(data?: LogData): {
-  source?: string;
-  data?: Record<string, unknown>;
+  source?: string
+  data?: Record<string, unknown>
 } {
-  if (data == null) return {};
+  if (data == null) return {}
 
   try {
-    const { source, ...rest } = data;
+    const { source, ...rest } = data
 
     // Convert any Error values to plain objects
-    const sanitized: Record<string, unknown> = {};
+    const sanitized: Record<string, unknown> = {}
     for (const [key, value] of Object.entries(rest)) {
       if (value instanceof Error) {
         sanitized[key] = {
           name: value.name,
           message: value.message,
           stack: value.stack,
-        };
+        }
       } else {
-        sanitized[key] = value;
+        sanitized[key] = value
       }
     }
 
@@ -185,24 +180,24 @@ function serializeData(data?: LogData): {
     try {
       const json = JSON.stringify(sanitized, (_k, v) => {
         if (v instanceof Error) {
-          return { name: v.name, message: v.message, stack: v.stack };
+          return { name: v.name, message: v.message, stack: v.stack }
         }
-        return v;
-      });
-      const parsed = JSON.parse(json) as Record<string, unknown>;
+        return v
+      })
+      const parsed = JSON.parse(json) as Record<string, unknown>
       return {
         source,
         data: Object.keys(parsed).length > 0 ? parsed : undefined,
-      };
+      }
     } catch {
       // Fallback on serialization failure
       return {
         source,
-        data: { note: "unserializable" },
-      };
+        data: { note: 'unserializable' },
+      }
     }
   } catch {
-    return {};
+    return {}
   }
 }
 
@@ -217,11 +212,11 @@ function notify(): void {
   try {
     listeners.forEach((listener) => {
       try {
-        listener();
+        listener()
       } catch {
         // Ignore listener errors
       }
-    });
+    })
   } catch {
     // Never let logging throw
   }
@@ -231,8 +226,8 @@ function notify(): void {
  * Subscribe to changes. Returns an unsubscribe function.
  */
 function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
+  listeners.add(listener)
+  return () => listeners.delete(listener)
 }
 
 /**
@@ -240,7 +235,7 @@ function subscribe(listener: () => void): () => void {
  * between mutations (required for React useSyncExternalStore).
  */
 function getSnapshot(): LogEntry[] {
-  return snapshot;
+  return snapshot
 }
 
 // ----------------------------------------------------------------------------
@@ -251,7 +246,7 @@ function getSnapshot(): LogEntry[] {
  * Generate a unique ID for a log entry.
  */
 function generateId(): string {
-  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
 }
 
 /**
@@ -259,7 +254,7 @@ function generateId(): string {
  */
 function appendEntry(level: LogLevel, message: string, data?: LogData): void {
   try {
-    const { source, data: sanitizedData } = serializeData(data);
+    const { source, data: sanitizedData } = serializeData(data)
     const entry: LogEntry = {
       id: generateId(),
       ts: Date.now(),
@@ -267,38 +262,38 @@ function appendEntry(level: LogLevel, message: string, data?: LogData): void {
       message,
       source,
       data: sanitizedData,
-    };
+    }
 
     // Prepend to front (newest-first)
-    entries.unshift(entry);
+    entries.unshift(entry)
 
     // Update snapshot (new reference)
-    snapshot = entries.slice();
+    snapshot = entries.slice()
 
     // Notify listeners
-    notify();
+    notify()
 
     // Schedule persistence
-    schedule();
+    schedule()
   } catch {
     // Never let logging throw
   }
 }
 
 function debug(message: string, data?: LogData): void {
-  appendEntry("debug", message, data);
+  appendEntry('debug', message, data)
 }
 
 function info(message: string, data?: LogData): void {
-  appendEntry("info", message, data);
+  appendEntry('info', message, data)
 }
 
 function warn(message: string, data?: LogData): void {
-  appendEntry("warn", message, data);
+  appendEntry('warn', message, data)
 }
 
 function error(message: string, data?: LogData): void {
-  appendEntry("error", message, data);
+  appendEntry('error', message, data)
 }
 
 /**
@@ -306,10 +301,10 @@ function error(message: string, data?: LogData): void {
  */
 function clear(): void {
   try {
-    entries = [];
-    snapshot = [];
-    notify();
-    schedule(); // Persist empty array
+    entries = []
+    snapshot = []
+    notify()
+    schedule() // Persist empty array
   } catch {
     // Never let logging throw
   }
@@ -327,37 +322,37 @@ export const logger = {
   subscribe,
   getSnapshot,
   clear,
-};
+}
 
 // ----------------------------------------------------------------------------
 // Setup
 // ----------------------------------------------------------------------------
 
-let installed = false;
+let installed = false
 
 /**
  * Install global error handlers (idempotent). Call once on app init.
  */
 export function setupLogger(): void {
-  if (typeof window === "undefined") return;
-  if (installed) return;
-  installed = true;
+  if (typeof window === 'undefined') return
+  if (installed) return
+  installed = true
 
   try {
-    window.addEventListener("error", (e) => {
-      logger.error("Uncaught error", {
-        source: "window.error",
+    window.addEventListener('error', (e) => {
+      logger.error('Uncaught error', {
+        source: 'window.error',
         error: e.error ?? e.message,
         url: e.filename,
-      });
-    });
+      })
+    })
 
-    window.addEventListener("unhandledrejection", (e) => {
-      logger.error("Unhandled promise rejection", {
-        source: "window.unhandledrejection",
+    window.addEventListener('unhandledrejection', (e) => {
+      logger.error('Unhandled promise rejection', {
+        source: 'window.unhandledrejection',
         error: e.reason,
-      });
-    });
+      })
+    })
   } catch {
     // Never let logging throw
   }
@@ -367,4 +362,4 @@ export function setupLogger(): void {
 // Module initialization
 // ----------------------------------------------------------------------------
 
-loadEntries();
+loadEntries()

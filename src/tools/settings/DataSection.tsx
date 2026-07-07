@@ -1,9 +1,9 @@
-import { PiTrash, PiDownload, PiUpload, PiDatabase } from "react-icons/pi";
-import { SettingsSection } from "./settingsComponents";
-import { useDataSection } from "./useDataSection";
+import { PiTrash, PiDownload, PiUpload, PiDatabase } from 'react-icons/pi'
+import { SettingsSection } from './settingsComponents'
+import { useDataSection } from './useDataSection'
 
 interface DataSectionProps {
-  storageEstimate: { usage: number; quota: number } | null;
+  storageEstimate: { usage: number; quota: number } | null
 }
 
 export function DataSection({ storageEstimate }: DataSectionProps) {
@@ -23,23 +23,16 @@ export function DataSection({ storageEstimate }: DataSectionProps) {
     handleOpenFilePickerForImport,
     handleCancelImportConfirm,
     handleDeleteAll,
-  } = useDataSection();
+  } = useDataSection()
 
   return (
-    <SettingsSection
-      icon={PiDatabase}
-      title="Data"
-      description="Manage your saved data and offline regions."
-    >
+    <SettingsSection icon={PiDatabase} title="Data" description="Manage your saved data and offline regions.">
       {storageEstimate && (
         <div className="flex flex-col gap-2 px-3.5 py-3 bg-white/8 rounded-lg">
           <div>
-            <div className="text-gray-400 text-xs mb-0.5 font-semibold uppercase tracking-wider">
-              Used Storage
-            </div>
+            <div className="text-gray-400 text-xs mb-0.5 font-semibold uppercase tracking-wider">Used Storage</div>
             <div className="text-white text-sm font-bold">
-              {formatBytes(storageEstimate.usage)} /{" "}
-              {formatBytes(storageEstimate.quota)}
+              {formatBytes(storageEstimate.usage)} / {formatBytes(storageEstimate.quota)}
             </div>
           </div>
           <div className="h-1.5 bg-white/15 rounded overflow-hidden">
@@ -53,25 +46,19 @@ export function DataSection({ storageEstimate }: DataSectionProps) {
         </div>
       )}
 
-      {exportState === "idle" && (
+      {exportState === 'idle' && (
         <button
-          onClick={() => setExportState("selecting")}
+          onClick={() => setExportState('selecting')}
           className="flex items-center justify-center gap-2 px-3.5 py-3 rounded-lg text-sm font-bold text-white bg-blue-500/20 border border-blue-500/50 w-full transition-colors duration-150 cursor-pointer hover:bg-blue-500/30"
         >
-          <PiDownload
-            size={16}
-            color="#93c5fd"
-            className="block flex-shrink-0"
-          />
+          <PiDownload size={16} color="#93c5fd" className="block flex-shrink-0" />
           Export data
         </button>
       )}
 
-      {exportState === "selecting" && (
+      {exportState === 'selecting' && (
         <div className="flex flex-col gap-2 px-3.5 py-3 bg-blue-500/10 border border-blue-500/50 rounded-lg">
-          <div className="text-blue-300 text-xs font-semibold">
-            Select data to export:
-          </div>
+          <div className="text-blue-300 text-xs font-semibold">Select data to export:</div>
 
           <label className="flex items-center gap-2.5 py-0.5 cursor-pointer text-xs text-white">
             <input
@@ -105,7 +92,7 @@ export function DataSection({ storageEstimate }: DataSectionProps) {
 
           <div className="flex gap-2 mt-1">
             <button
-              onClick={() => setExportState("idle")}
+              onClick={() => setExportState('idle')}
               className="flex-1 px-3 py-2.5 rounded-lg text-xs font-bold text-white bg-white/10 border border-white/20 cursor-pointer hover:bg-white/20 transition-colors duration-150"
             >
               Cancel
@@ -115,8 +102,8 @@ export function DataSection({ storageEstimate }: DataSectionProps) {
               disabled={!exportSelection.pois && !exportSelection.lists}
               className={`flex-1 px-3 py-2.5 rounded-lg text-xs font-bold text-white transition-colors duration-150 ${
                 exportSelection.pois || exportSelection.lists
-                  ? "bg-blue-500/30 border border-blue-500/60 cursor-pointer hover:bg-blue-500/40"
-                  : "bg-white/8 border border-white/20 cursor-not-allowed opacity-50"
+                  ? 'bg-blue-500/30 border border-blue-500/60 cursor-pointer hover:bg-blue-500/40'
+                  : 'bg-white/8 border border-white/20 cursor-not-allowed opacity-50'
               }`}
             >
               Export
@@ -125,45 +112,35 @@ export function DataSection({ storageEstimate }: DataSectionProps) {
         </div>
       )}
 
-      {importState !== "confirm" && (
+      {importState !== 'confirm' && (
         <button
-          onClick={() => setImportState("confirm")}
-          disabled={importState === "importing" || importState === "selecting"}
+          onClick={() => setImportState('confirm')}
+          disabled={importState === 'importing' || importState === 'selecting'}
           className={`flex items-center justify-center gap-2 px-3.5 py-3 rounded-lg text-sm font-bold text-white w-full transition-colors duration-150 ${
-            importState === "success"
-              ? "bg-emerald-500/20 border border-emerald-500/50"
-              : importState === "error"
-                ? "bg-red-500/20 border border-red-500/50"
-                : "bg-blue-500/20 border border-blue-500/50 hover:bg-blue-500/30"
+            importState === 'success'
+              ? 'bg-emerald-500/20 border border-emerald-500/50'
+              : importState === 'error'
+                ? 'bg-red-500/20 border border-red-500/50'
+                : 'bg-blue-500/20 border border-blue-500/50 hover:bg-blue-500/30'
           } ${
-            importState === "importing" || importState === "selecting"
-              ? "cursor-default opacity-60"
-              : "cursor-pointer"
+            importState === 'importing' || importState === 'selecting' ? 'cursor-default opacity-60' : 'cursor-pointer'
           }`}
         >
           <PiUpload
             size={16}
-            color={
-              importState === "success"
-                ? "#86efac"
-                : importState === "error"
-                  ? "#fca5a5"
-                  : "#93c5fd"
-            }
+            color={importState === 'success' ? '#86efac' : importState === 'error' ? '#fca5a5' : '#93c5fd'}
             className="block flex-shrink-0"
           />
-          {importState === "idle" && "Import data"}
-          {importState === "importing" && "Importing…"}
-          {importState === "success" && "Data imported"}
-          {importState === "error" && "Import failed"}
+          {importState === 'idle' && 'Import data'}
+          {importState === 'importing' && 'Importing…'}
+          {importState === 'success' && 'Data imported'}
+          {importState === 'error' && 'Import failed'}
         </button>
       )}
 
-      {importState === "confirm" && (
+      {importState === 'confirm' && (
         <div className="flex flex-col gap-2 px-3.5 py-3 bg-orange-500/10 border border-orange-500/50 rounded-lg">
-          <div className="text-orange-300 text-xs font-semibold">
-            This will overwrite your current data. Continue?
-          </div>
+          <div className="text-orange-300 text-xs font-semibold">This will overwrite your current data. Continue?</div>
           <div className="flex gap-2">
             <button
               onClick={handleCancelImportConfirm}
@@ -189,7 +166,7 @@ export function DataSection({ storageEstimate }: DataSectionProps) {
         className="hidden"
       />
 
-      {importState === "error" && importError && (
+      {importState === 'error' && importError && (
         <div className="px-3 py-2.5 bg-red-500/10 border border-red-500/30 rounded text-red-300 text-xs">
           {importError}
         </div>
@@ -197,26 +174,21 @@ export function DataSection({ storageEstimate }: DataSectionProps) {
 
       <button
         onClick={() => void handleDeleteAll()}
-        disabled={deleteState === "deleting" || deleteState === "done"}
+        disabled={deleteState === 'deleting' || deleteState === 'done'}
         className={`flex items-center justify-center gap-2 px-3.5 py-3 rounded-lg text-sm font-bold text-white w-full transition-colors duration-150 ${
-          deleteState === "confirm"
-            ? "bg-red-600 border-none cursor-pointer hover:bg-red-700"
-            : deleteState === "done"
-              ? "bg-white/8 border border-red-500/50 cursor-not-allowed"
-              : "bg-red-500/20 border border-red-500/50 cursor-pointer hover:bg-red-500/30"
+          deleteState === 'confirm'
+            ? 'bg-red-600 border-none cursor-pointer hover:bg-red-700'
+            : deleteState === 'done'
+              ? 'bg-white/8 border border-red-500/50 cursor-not-allowed'
+              : 'bg-red-500/20 border border-red-500/50 cursor-pointer hover:bg-red-500/30'
         }`}
       >
-        <PiTrash
-          size={16}
-          color={deleteState === "done" ? "#9ca3af" : "#fca5a5"}
-          className="block flex-shrink-0"
-        />
-        {deleteState === "idle" && "Delete all data"}
-        {deleteState === "confirm" &&
-          "Tap again to confirm — this cannot be undone"}
-        {deleteState === "deleting" && "Deleting…"}
-        {deleteState === "done" && "All data deleted — reload the app"}
+        <PiTrash size={16} color={deleteState === 'done' ? '#9ca3af' : '#fca5a5'} className="block flex-shrink-0" />
+        {deleteState === 'idle' && 'Delete all data'}
+        {deleteState === 'confirm' && 'Tap again to confirm — this cannot be undone'}
+        {deleteState === 'deleting' && 'Deleting…'}
+        {deleteState === 'done' && 'All data deleted — reload the app'}
       </button>
     </SettingsSection>
-  );
+  )
 }

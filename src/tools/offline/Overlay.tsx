@@ -1,14 +1,14 @@
-import { useEffect, useRef, useState } from "react";
-import { useActiveTool } from "../../lib/ActiveToolContext";
-import { useOffline } from "./context";
-import { ListView } from "./OfflineListView";
-import { CreateView } from "./OfflineCreateView";
+import { useEffect, useRef, useState } from 'react'
+import { useActiveTool } from '../../lib/ActiveToolContext'
+import { useOffline } from './context'
+import { ListView } from './OfflineListView'
+import { CreateView } from './OfflineCreateView'
 
-type Mode = "list" | "create";
+type Mode = 'list' | 'create'
 
 export function OfflineOverlay() {
-  const { deactivateTool } = useActiveTool();
-  const offline = useOffline();
+  const { deactivateTool } = useActiveTool()
+  const offline = useOffline()
   const {
     polygon,
     addPolygonPoint,
@@ -26,47 +26,47 @@ export function OfflineOverlay() {
     savedRegions,
     removeSavedRegion,
     regionSizes,
-  } = offline;
+  } = offline
 
-  const [mode, setMode] = useState<Mode>("list");
-  const [areaLocked, setAreaLocked] = useState(false);
-  const wasDownloading = useRef(false);
+  const [mode, setMode] = useState<Mode>('list')
+  const [areaLocked, setAreaLocked] = useState(false)
+  const wasDownloading = useRef(false)
 
   // After a download finishes, the context clears the polygon. Return to
   // the list view so the user sees their new saved region.
   useEffect(() => {
     if (wasDownloading.current && !downloading) {
-      if (polygon.length === 0) setMode("list");
+      if (polygon.length === 0) setMode('list')
     }
-    wasDownloading.current = downloading;
-  }, [downloading, polygon.length]);
+    wasDownloading.current = downloading
+  }, [downloading, polygon.length])
 
   function enterCreate() {
-    clearPolygon();
-    setAreaLocked(false);
-    setMode("create");
+    clearPolygon()
+    setAreaLocked(false)
+    setMode('create')
   }
 
   function exitCreate() {
     if (downloading) {
       // Let the download keep running — just return to the list.
-      setMode("list");
-      return;
+      setMode('list')
+      return
     }
-    clearPolygon();
-    setAreaLocked(false);
-    setMode("list");
+    clearPolygon()
+    setAreaLocked(false)
+    setMode('list')
   }
 
   function handleClose() {
     // If a download is running, leave it running in the background.
-    if (mode === "create" && !downloading) {
-      clearPolygon();
+    if (mode === 'create' && !downloading) {
+      clearPolygon()
     }
-    deactivateTool();
+    deactivateTool()
   }
 
-  if (mode === "create") {
+  if (mode === 'create') {
     return (
       <CreateView
         polygon={polygon}
@@ -78,8 +78,8 @@ export function OfflineOverlay() {
         onAdd={addPolygonPoint}
         onUndo={removeLastPolygonPoint}
         onClear={() => {
-          clearPolygon();
-          setAreaLocked(false);
+          clearPolygon()
+          setAreaLocked(false)
         }}
         onBack={exitCreate}
         onSetArea={() => setAreaLocked(true)}
@@ -87,7 +87,7 @@ export function OfflineOverlay() {
         onDownload={startDownload}
         onCancelDownload={cancelDownload}
       />
-    );
+    )
   }
 
   return (
@@ -102,10 +102,10 @@ export function OfflineOverlay() {
       onRemoveRegion={removeSavedRegion}
       downloading={downloading}
       progress={progress}
-      onResumeCreate={() => setMode("create")}
+      onResumeCreate={() => setMode('create')}
       onCancelDownload={cancelDownload}
     />
-  );
+  )
 }
 
 /**
@@ -113,16 +113,12 @@ export function OfflineOverlay() {
  * Exported so offline/index.ts can attach it to the tool definition.
  */
 export function OfflineDownloadBadge() {
-  const { downloading, progress } = useOffline();
-  if (!downloading || !progress) return null;
-  const pct = progress.total
-    ? Math.round(
-        ((progress.completed + progress.failed) / progress.total) * 100,
-      )
-    : 0;
+  const { downloading, progress } = useOffline()
+  if (!downloading || !progress) return null
+  const pct = progress.total ? Math.round(((progress.completed + progress.failed) / progress.total) * 100) : 0
   return (
     <span className="bg-orange-500 text-white text-xs font-bold rounded-md px-1.5 py-0.5 ml-1 flex-shrink-0">
       {pct}%
     </span>
-  );
+  )
 }

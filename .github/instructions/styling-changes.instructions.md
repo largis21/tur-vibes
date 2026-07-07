@@ -1,7 +1,7 @@
 ---
 name: styling-changes
-description: "Skip typecheck for pure CSS and styling-only changes to avoid unnecessary overhead"
-applyTo: ["**/*.css", "**/*.tsx:style", "**/styles/**/*"]
+description: 'Skip typecheck for pure CSS and styling-only changes to avoid unnecessary overhead'
+applyTo: ['**/*.css', '**/*.tsx:style', '**/styles/**/*']
 ---
 
 # Styling Changes - Skip Typecheck

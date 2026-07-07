@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { useMap } from "../lib/MapContext";
+import { useCallback, useEffect, useState } from 'react'
+import { useMap } from '../lib/MapContext'
 
 /**
  * Top-right compass button.
@@ -8,59 +8,59 @@ import { useMap } from "../lib/MapContext";
  * - Tap → rotate map back to north.
  */
 export function Compass({ topOffset = 16 }: { topOffset?: number } = {}) {
-  const { mapRef } = useMap();
-  const [bearing, setBearing] = useState(0);
+  const { mapRef } = useMap()
+  const [bearing, setBearing] = useState(0)
 
   // Map → bearing UI sync.
   useEffect(() => {
-    let map = mapRef.current;
-    let attached = false;
-    let cancelled = false;
+    let map = mapRef.current
+    let attached = false
+    let cancelled = false
 
     const onRotate = () => {
-      if (!map) return;
-      const b = map.getBearing();
-      setBearing(b);
-    };
+      if (!map) return
+      const b = map.getBearing()
+      setBearing(b)
+    }
 
     function attach() {
-      map = mapRef.current;
-      if (!map) return false;
-      map.on("rotate", onRotate);
-      map.on("rotateend", onRotate);
-      onRotate();
-      attached = true;
-      return true;
+      map = mapRef.current
+      if (!map) return false
+      map.on('rotate', onRotate)
+      map.on('rotateend', onRotate)
+      onRotate()
+      attached = true
+      return true
     }
 
     if (!attach()) {
       const interval = window.setInterval(() => {
-        if (cancelled) return;
-        if (attach()) window.clearInterval(interval);
-      }, 100);
+        if (cancelled) return
+        if (attach()) window.clearInterval(interval)
+      }, 100)
       return () => {
-        cancelled = true;
-        window.clearInterval(interval);
+        cancelled = true
+        window.clearInterval(interval)
         if (attached && map) {
-          map.off("rotate", onRotate);
-          map.off("rotateend", onRotate);
+          map.off('rotate', onRotate)
+          map.off('rotateend', onRotate)
         }
-      };
+      }
     }
 
     return () => {
       if (map) {
-        map.off("rotate", onRotate);
-        map.off("rotateend", onRotate);
+        map.off('rotate', onRotate)
+        map.off('rotateend', onRotate)
       }
-    };
-  }, [mapRef]);
+    }
+  }, [mapRef])
 
   const rotateToNorth = useCallback(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    map.rotateTo(0, { duration: 100 });
-  }, [mapRef]);
+    const map = mapRef.current
+    if (!map) return
+    map.rotateTo(0, { duration: 100 })
+  }, [mapRef])
 
   return (
     <button
@@ -88,5 +88,5 @@ export function Compass({ topOffset = 16 }: { topOffset?: number } = {}) {
         <polygon points="12,21 9,12 12,13 15,12" fill="#111827" />
       </svg>
     </button>
-  );
+  )
 }

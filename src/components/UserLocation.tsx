@@ -1,24 +1,24 @@
-import type { Feature, Point } from "geojson";
-import { useMemo } from "react";
-import { Layer, Source } from "react-map-gl/maplibre";
-import { useGeoLocation } from "../state/geoLocation/useGeoLocation";
+import type { Feature, Point } from 'geojson'
+import { useMemo } from 'react'
+import { Layer, Source } from 'react-map-gl/maplibre'
+import { useGeoLocation } from '../state/geoLocation/useGeoLocation'
 
 export function UserLocation() {
-  const userLocation = useGeoLocation((state) => state.userPosition);
+  const userLocation = useGeoLocation((state) => state.userPosition)
 
   const point = useMemo<Feature<Point> | null>(() => {
-    if (!userLocation) return null;
+    if (!userLocation) return null
     return {
-      type: "Feature",
+      type: 'Feature',
       properties: { accuracy: userLocation.accuracy },
       geometry: {
-        type: "Point",
+        type: 'Point',
         coordinates: [userLocation.longitude, userLocation.latitude],
       },
-    };
-  }, [userLocation]);
+    }
+  }, [userLocation])
 
-  if (!point) return null;
+  if (!point) return null
 
   return (
     <Source id="user-location" type="geojson" data={point}>
@@ -28,38 +28,30 @@ export function UserLocation() {
         id="user-location-accuracy"
         type="circle"
         paint={{
-          "circle-radius": [
-            "interpolate",
-            ["linear"],
-            ["zoom"],
-            10,
-            8,
-            16,
-            ["min", ["/", ["get", "accuracy"], 2], 60],
-          ],
-          "circle-color": "#1d4ed8",
-          "circle-opacity": 0.15,
-          "circle-stroke-color": "#1d4ed8",
-          "circle-stroke-opacity": 0.35,
-          "circle-stroke-width": 1,
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 8, 16, ['min', ['/', ['get', 'accuracy'], 2], 60]],
+          'circle-color': '#1d4ed8',
+          'circle-opacity': 0.15,
+          'circle-stroke-color': '#1d4ed8',
+          'circle-stroke-opacity': 0.35,
+          'circle-stroke-width': 1,
         }}
       />
       <Layer
         id="user-location-dot-outline"
         type="circle"
         paint={{
-          "circle-radius": 9,
-          "circle-color": "#ffffff",
+          'circle-radius': 9,
+          'circle-color': '#ffffff',
         }}
       />
       <Layer
         id="user-location-dot"
         type="circle"
         paint={{
-          "circle-radius": 6,
-          "circle-color": "#1d4ed8",
+          'circle-radius': 6,
+          'circle-color': '#1d4ed8',
         }}
       />
     </Source>
-  );
+  )
 }
