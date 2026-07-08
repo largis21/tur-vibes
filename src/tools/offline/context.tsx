@@ -5,15 +5,23 @@ import {
   clearTilesInPolygon,
   deleteTilesExclusiveTo,
   downloadOfflineTiles,
+  getAllTileKeys,
   getOfflineTilesSize,
   getTilesSizeInPolygon,
   isPolygonSelfIntersecting,
   listTilesForPolygon,
   tileKey,
+  tileKeysToCoords,
   type DownloadHandle,
   type DownloadProgress,
 } from '../../lib/offlineTiles'
-import { addSavedRegion, loadSavedRegions, removeSavedRegions, type SavedOfflineRegion } from '../../lib/savedRegions'
+import {
+  addSavedRegion,
+  loadSavedRegions,
+  removeSavedRegions,
+  updateSavedRegion,
+  type SavedOfflineRegion,
+} from '../../lib/savedRegions'
 import { sourcesIntersecting } from '../../lib/mapSources'
 import type { LatLng } from '../../lib/types'
 
@@ -28,6 +36,16 @@ export const DEFAULT_MAX_ZOOM_BY_SOURCE = {
 
 export const OFFLINE_MIN_ZOOM = DEFAULT_MIN_ZOOM
 
+/**
+ * Per-region download progress. `downloaded` counts tiles already in IndexedDB
+ * (either from this session or a previous one). `total` is the full tile count
+ * committed at region creation time (region.tileKeys.length).
+ */
+export type RegionProgress = {
+  downloaded: number
+  total: number
+}
+
 export type OfflineContextValue = {
   polygon: LatLng[]
   addPolygonPoint: () => void
@@ -37,14 +55,17 @@ export type OfflineContextValue = {
   /** True if the polygon's edges cross themselves – the area is invalid. */
   selfIntersecting: boolean
   tileCount: number
-  downloading: boolean
-  progress: DownloadProgress | null
+  /** ID of the region currently being downloaded, or null. */
+  activeDownloadId: string | null
+  /** Per-region download progress keyed by region id. Present for all regions. */
+  regionProgress: Record<string, RegionProgress>
   storageBytes: number
   savedRegions: SavedOfflineRegion[]
   /** Bytes used by each saved region, keyed by region id. Loads asynchronously. */
   regionSizes: Record<string, number>
   startDownload: () => void
-  cancelDownload: () => void
+  /** Cancel the download for the given region id and remove the region + its exclusive tiles. */
+  cancelRegionDownload: (id: string) => Promise<void>
   removeSavedRegion: (id: string) => Promise<void>
   offlineMode: boolean
   setOfflineMode: (enabled: boolean) => void
@@ -71,21 +92,34 @@ export function useOffline() {
 export function OfflineProvider({ children }: { children: ReactNode }) {
   const { cursorCoordinate } = useMap()
   const [polygon, setPolygon] = useState<LatLng[]>([])
-  const [progress, setProgress] = useState<DownloadProgress | null>(null)
-  const [downloading, setDownloading] = useState(false)
   const [storageBytes, setStorageBytes] = useState(0)
   const [savedRegions, setSavedRegions] = useState<SavedOfflineRegion[]>(() => loadSavedRegions())
   const [offlineMode, setOfflineModeState] = useState<boolean>(() => loadOfflineMode())
   const [regionSizes, setRegionSizes] = useState<Record<string, number>>({})
   const [selectedSourceIds, setSelectedSourceIds] = useState<string[]>([])
   const [customMaxZoom, setCustomMaxZoom] = useState<Record<string, number>>({})
-  const handleRef = useRef<DownloadHandle | null>(null)
+  const [activeDownloadId, setActiveDownloadId] = useState<string | null>(null)
+  const [regionProgress, setRegionProgress] = useState<Record<string, RegionProgress>>({})
 
-  // Define the public setter early so it can be used in effects below.
+  // Queue of region IDs waiting to be downloaded.
+  const downloadQueueRef = useRef<string[]>([])
+  // Active download handle for the current region.
+  const activeHandleRef = useRef<DownloadHandle | null>(null)
+  // Prevent concurrent download loops.
+  const loopRunningRef = useRef(false)
+
+  // ---------------------------------------------------------------------------
+  // Setters
+  // ---------------------------------------------------------------------------
+
   const setOfflineMode = useCallback((enabled: boolean) => {
     setOfflineModeState(enabled)
     saveOfflineMode(enabled)
   }, [])
+
+  // ---------------------------------------------------------------------------
+  // Storage size init
+  // ---------------------------------------------------------------------------
 
   useEffect(() => {
     let cancelled = false
@@ -99,14 +133,9 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
 
   // Automatically enable offline mode when the browser goes offline
   useEffect(() => {
-    const handleOffline = () => {
-      setOfflineMode(true)
-    }
-
+    const handleOffline = () => setOfflineMode(true)
     window.addEventListener('offline', handleOffline)
-    return () => {
-      window.removeEventListener('offline', handleOffline)
-    }
+    return () => window.removeEventListener('offline', handleOffline)
   }, [setOfflineMode])
 
   // Recompute per-region sizes whenever the saved-region list changes or a
@@ -118,7 +147,6 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
       const next: Record<string, number> = {}
       for (const region of savedRegions) {
         if (cancelled) return
-        // Use per-region zoom settings if available (new regions), otherwise fall back
         const zoomMap =
           Object.keys(region.maxZoomBySource).length > 0 ? region.maxZoomBySource : DEFAULT_MAX_ZOOM_BY_SOURCE
         next[region.id] = await getTilesSizeInPolygon(region.polygon, region.minZoom, zoomMap, region.sourceIds)
@@ -130,28 +158,142 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
     }
   }, [savedRegions, storageBytes])
 
+  // ---------------------------------------------------------------------------
+  // Download loop
+  // ---------------------------------------------------------------------------
+
+  const runDownloadLoop = useCallback(async () => {
+    if (loopRunningRef.current) return
+    loopRunningRef.current = true
+
+    while (downloadQueueRef.current.length > 0) {
+      const regionId = downloadQueueRef.current[0]!
+      const allRegions = loadSavedRegions()
+      const region = allRegions.find((r) => r.id === regionId)
+
+      if (!region) {
+        downloadQueueRef.current.shift()
+        continue
+      }
+
+      setActiveDownloadId(regionId)
+
+      const coords = tileKeysToCoords(region.tileKeys)
+      const existingKeys = await getAllTileKeys()
+
+      const alreadyDownloaded = region.tileKeys.filter((k) => existingKeys.has(k)).length
+      setRegionProgress((prev) => ({
+        ...prev,
+        [regionId]: { downloaded: alreadyDownloaded, total: region.tileKeys.length },
+      }))
+
+      const handle = downloadOfflineTiles(
+        coords,
+        (p: DownloadProgress) => {
+          setRegionProgress((prev) => ({
+            ...prev,
+            [regionId]: { downloaded: p.completed, total: p.total },
+          }))
+        },
+        existingKeys,
+      )
+      activeHandleRef.current = handle
+
+      try {
+        await handle.promise
+      } catch {
+        // Swallow — cancellation is handled below.
+      }
+
+      activeHandleRef.current = null
+      downloadQueueRef.current.shift()
+
+      // Re-read to check if the region was removed (e.g. cancelled).
+      const updatedRegions = loadSavedRegions()
+      const stillExists = updatedRegions.find((r) => r.id === regionId)
+      if (stillExists && stillExists.status !== 'complete') {
+        updateSavedRegion(regionId, { status: 'complete' })
+        setSavedRegions(loadSavedRegions())
+        setStorageBytes(await getOfflineTilesSize())
+      }
+    }
+
+    setActiveDownloadId(null)
+    loopRunningRef.current = false
+  }, [])
+
+  const enqueueRegions = useCallback(
+    (ids: string[]) => {
+      for (const id of ids) {
+        if (!downloadQueueRef.current.includes(id)) {
+          downloadQueueRef.current.push(id)
+        }
+      }
+      runDownloadLoop()
+    },
+    [runDownloadLoop],
+  )
+
+  // ---------------------------------------------------------------------------
+  // On-mount: seed progress + resume incomplete regions
+  // ---------------------------------------------------------------------------
+
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      const regions = loadSavedRegions()
+      const existingKeys = await getAllTileKeys()
+      if (cancelled) return
+
+      const initialProgress: Record<string, RegionProgress> = {}
+      for (const r of regions) {
+        const downloaded = r.tileKeys.filter((k) => existingKeys.has(k)).length
+        initialProgress[r.id] = { downloaded, total: r.tileKeys.length }
+      }
+      setRegionProgress(initialProgress)
+
+      if (navigator.onLine) {
+        const incomplete = regions.filter((r) => r.status === 'downloading').map((r) => r.id)
+        if (incomplete.length > 0) enqueueRegions(incomplete)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [enqueueRegions])
+
+  // Re-enqueue when browser comes back online.
+  useEffect(() => {
+    const handleOnline = () => {
+      const regions = loadSavedRegions()
+      const incomplete = regions.filter((r) => r.status === 'downloading').map((r) => r.id)
+      const notAlreadyQueued = incomplete.filter(
+        (id) => !downloadQueueRef.current.includes(id) && id !== activeDownloadId,
+      )
+      if (notAlreadyQueued.length > 0) enqueueRegions(notAlreadyQueued)
+    }
+    window.addEventListener('online', handleOnline)
+    return () => window.removeEventListener('online', handleOnline)
+  }, [activeDownloadId, enqueueRegions])
+
+  // ---------------------------------------------------------------------------
+  // Polygon state
+  // ---------------------------------------------------------------------------
+
   const selfIntersecting = useMemo(() => isPolygonSelfIntersecting(polygon), [polygon])
 
-  /**
-   * Which sources' bounds intersect this polygon.
-   * For basemaps, only includes those with geographic coverage over the polygon.
-   * For overlays, includes all applicable overlays.
-   */
   const applicableSourceIds = useMemo(() => {
     if (polygon.length < 3) return []
     return sourcesIntersecting(polygon).map((s) => s.id)
   }, [polygon])
 
-  // Initialize selectedSourceIds when applicable sources change (and polygon becomes valid)
   useEffect(() => {
     if (polygon.length < 3) {
       setSelectedSourceIds([])
       setCustomMaxZoom({})
     } else if (applicableSourceIds.length > 0) {
       setSelectedSourceIds((prev) => {
-        // Keep existing selections that are still applicable
         const stillApplicable = prev.filter((id) => applicableSourceIds.includes(id))
-        // If nothing is selected, select all applicable sources
         if (stillApplicable.length === 0) return applicableSourceIds
         return stillApplicable
       })
@@ -162,10 +304,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
     if (polygon.length < 3) return []
     if (selfIntersecting) return []
 
-    // Build max zoom map with custom overrides
-    const maxZoomMap: Record<string, number> = {
-      ...DEFAULT_MAX_ZOOM_BY_SOURCE,
-    }
+    const maxZoomMap: Record<string, number> = { ...DEFAULT_MAX_ZOOM_BY_SOURCE }
     for (const [sourceId, zoom] of Object.entries(customMaxZoom)) {
       maxZoomMap[sourceId] = zoom
     }
@@ -201,33 +340,30 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
 
   const toggleSourceSelection = useCallback((sourceId: string) => {
     setSelectedSourceIds((prev) => {
-      if (prev.includes(sourceId)) {
-        return prev.filter((id) => id !== sourceId)
-      }
+      if (prev.includes(sourceId)) return prev.filter((id) => id !== sourceId)
       return [...prev, sourceId]
     })
   }, [])
 
   const setMaxZoomForSource = useCallback((sourceId: string, maxZoom: number) => {
-    setCustomMaxZoom((prev) => ({
-      ...prev,
-      [sourceId]: maxZoom,
-    }))
+    setCustomMaxZoom((prev) => ({ ...prev, [sourceId]: maxZoom }))
   }, [])
 
+  // ---------------------------------------------------------------------------
+  // Public download actions
+  // ---------------------------------------------------------------------------
+
   const startDownload = useCallback(() => {
-    if (downloading || tiles.length === 0 || polygon.length < 3 || selfIntersecting) return
+    if (tiles.length === 0 || polygon.length < 3 || selfIntersecting) return
+
     const snapshot = polygon.slice()
     const sourceSnapshot = selectedSourceIds.slice()
-    // Capture the exact tile keys and zoom settings for accurate future deletion
     const tileKeySnapshot = tiles.map((t) => tileKey(t.sourceId, t.z, t.x, t.y))
-    const maxZoomSnapshot: Record<string, number> = {
-      ...DEFAULT_MAX_ZOOM_BY_SOURCE,
-    }
+
+    const maxZoomSnapshot: Record<string, number> = { ...DEFAULT_MAX_ZOOM_BY_SOURCE }
     for (const [sourceId, zoom] of Object.entries(customMaxZoom)) {
       maxZoomSnapshot[sourceId] = zoom
     }
-    // Restrict to only selected sources
     const activeMaxZoom: Record<string, number> = {}
     for (const sourceId of sourceSnapshot) {
       activeMaxZoom[sourceId] =
@@ -235,44 +371,66 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
         DEFAULT_MAX_ZOOM_BY_SOURCE[sourceId as keyof typeof DEFAULT_MAX_ZOOM_BY_SOURCE] ??
         16
     }
-    setDownloading(true)
-    setProgress({ total: tiles.length, completed: 0, failed: 0 })
-    const handle = downloadOfflineTiles(tiles, (p) => setProgress(p))
-    handleRef.current = handle
-    handle.promise
-      .then(async (result) => {
-        if (result.completed > 0) {
-          const saved = addSavedRegion(snapshot, sourceSnapshot, tileKeySnapshot, DEFAULT_MIN_ZOOM, activeMaxZoom)
-          setSavedRegions((prev) => [...prev, saved])
-          setPolygon([])
-        }
-      })
-      .finally(async () => {
-        setDownloading(false)
-        handleRef.current = null
-        setStorageBytes(await getOfflineTilesSize())
-      })
-  }, [downloading, tiles, polygon, selfIntersecting, selectedSourceIds, customMaxZoom])
 
-  const cancelDownload = useCallback(() => {
-    handleRef.current?.cancel()
-  }, [])
+    const region = addSavedRegion(snapshot, sourceSnapshot, tileKeySnapshot, DEFAULT_MIN_ZOOM, activeMaxZoom, 'downloading')
 
-  const removeSavedRegion = useCallback(async (id: string) => {
-    // Read from source-of-truth (localStorage) to avoid stale-closure bug
+    setSavedRegions((prev) => [...prev, region])
+    setRegionProgress((prev) => ({
+      ...prev,
+      [region.id]: { downloaded: 0, total: tileKeySnapshot.length },
+    }))
+    setPolygon([])
+
+    enqueueRegions([region.id])
+  }, [tiles, polygon, selfIntersecting, selectedSourceIds, customMaxZoom, enqueueRegions])
+
+  const cancelRegionDownload = useCallback(
+    async (id: string) => {
+      if (activeDownloadId === id) {
+        activeHandleRef.current?.cancel()
+      }
+      downloadQueueRef.current = downloadQueueRef.current.filter((qid) => qid !== id)
+
+      const allRegions = loadSavedRegions()
+      const target = allRegions.find((r) => r.id === id)
+      if (!target) return
+      const otherRegions = allRegions.filter((r) => r.id !== id)
+
+      if (target.tileKeys.length > 0) {
+        await deleteTilesExclusiveTo(
+          target.tileKeys,
+          otherRegions.map((r) => r.tileKeys),
+        )
+      } else {
+        const zoomMap =
+          Object.keys(target.maxZoomBySource).length > 0 ? target.maxZoomBySource : DEFAULT_MAX_ZOOM_BY_SOURCE
+        await clearTilesInPolygon(target.polygon, target.minZoom, zoomMap, target.sourceIds)
+      }
+
+      const remaining = removeSavedRegions(new Set([id]))
+      setSavedRegions(remaining)
+      setRegionProgress((prev) => {
+        const next = { ...prev }
+        delete next[id]
+        return next
+      })
+      setStorageBytes(await getOfflineTilesSize())
+    },
+    [activeDownloadId],
+  )
+
+  const removeSavedRegionById = useCallback(async (id: string) => {
     const allRegions = loadSavedRegions()
     const target = allRegions.find((r) => r.id === id)
     if (!target) return
     const otherRegions = allRegions.filter((r) => r.id !== id)
 
     if (target.tileKeys.length > 0) {
-      // New-style region: delete only tiles not used by another region
       await deleteTilesExclusiveTo(
         target.tileKeys,
         otherRegions.map((r) => r.tileKeys),
       )
     } else {
-      // Legacy region: fall back to geometry-based deletion
       const zoomMap =
         Object.keys(target.maxZoomBySource).length > 0 ? target.maxZoomBySource : DEFAULT_MAX_ZOOM_BY_SOURCE
       await clearTilesInPolygon(target.polygon, target.minZoom, zoomMap, target.sourceIds)
@@ -280,8 +438,17 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
 
     const remaining = removeSavedRegions(new Set([id]))
     setSavedRegions(remaining)
+    setRegionProgress((prev) => {
+      const next = { ...prev }
+      delete next[id]
+      return next
+    })
     setStorageBytes(await getOfflineTilesSize())
   }, [])
+
+  // ---------------------------------------------------------------------------
+  // Context value
+  // ---------------------------------------------------------------------------
 
   const value = useMemo<OfflineContextValue>(
     () => ({
@@ -292,14 +459,14 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
       clearPolygon,
       selfIntersecting,
       tileCount: tiles.length,
-      downloading,
-      progress,
+      activeDownloadId,
+      regionProgress,
       storageBytes,
       savedRegions,
       regionSizes,
       startDownload,
-      cancelDownload,
-      removeSavedRegion,
+      cancelRegionDownload,
+      removeSavedRegion: removeSavedRegionById,
       offlineMode,
       setOfflineMode,
       selectedSourceIds,
@@ -316,14 +483,14 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
       clearPolygon,
       selfIntersecting,
       tiles.length,
-      downloading,
-      progress,
+      activeDownloadId,
+      regionProgress,
       storageBytes,
       savedRegions,
       regionSizes,
       startDownload,
-      cancelDownload,
-      removeSavedRegion,
+      cancelRegionDownload,
+      removeSavedRegionById,
       offlineMode,
       setOfflineMode,
       selectedSourceIds,

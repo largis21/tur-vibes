@@ -82,6 +82,35 @@ async function listKeysByPrefix(prefix: string): Promise<string[]> {
   })
 }
 
+/**
+ * Return the full set of tile keys currently present in the offline store.
+ * Used to seed resume-download progress counters without scanning tile by tile.
+ */
+export async function getAllTileKeys(): Promise<Set<string>> {
+  const db = await openDb()
+  return new Promise<Set<string>>((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readonly')
+    const req = tx.objectStore(STORE).getAllKeys()
+    req.onsuccess = () => resolve(new Set((req.result as IDBValidKey[]).map(String)))
+    req.onerror = () => reject(req.error)
+  })
+}
+
+/**
+ * Convert an array of tile key strings ("sourceId/z/x/y") back to TileCoord
+ * objects. Keys with an unexpected format are silently skipped.
+ */
+export function tileKeysToCoords(keys: string[]): TileCoord[] {
+  const result: TileCoord[] = []
+  for (const key of keys) {
+    const parts = key.split('/')
+    if (parts.length !== 4) continue
+    const [sourceId, zStr, xStr, yStr] = parts as [string, string, string, string]
+    result.push({ sourceId, z: Number(zStr), x: Number(xStr), y: Number(yStr) })
+  }
+  return result
+}
+
 // ---------------------------------------------------------------------------
 // MapLibre custom protocols
 // ---------------------------------------------------------------------------
@@ -349,37 +378,59 @@ export type DownloadHandle = {
 export function downloadOfflineTiles(
   tiles: TileCoord[],
   onProgress: (progress: DownloadProgress) => void,
+  existingKeys?: Set<string>,
 ): DownloadHandle {
   let cancelled = false
   const total = tiles.length
-  let completed = 0
+  // Seed completed count with tiles already present so progress is accurate on resume.
+  let completed = existingKeys ? tiles.filter((t) => existingKeys.has(tileKey(t.sourceId, t.z, t.x, t.y))).length : 0
   let failed = 0
+
+  // Only download tiles that aren't already in the cache.
+  const pending = existingKeys ? tiles.filter((t) => !existingKeys.has(tileKey(t.sourceId, t.z, t.x, t.y))) : tiles
 
   const promise = (async () => {
     const CONCURRENCY = 6
-    let cursor = 0
-    async function worker() {
-      while (!cancelled && cursor < tiles.length) {
-        const tile = tiles[cursor++]!
-        try {
-          const res = await fetch(tileUrl(tile), { cache: 'no-store' })
-          if (!res.ok) throw new Error(`status ${res.status}`)
-          const buf = await res.arrayBuffer()
-          await putTile(tile.sourceId, tile.z, tile.x, tile.y, buf)
-          completed += 1
-        } catch (err) {
-          logger.warn('Failed to download/cache offline tile', {
-            source: 'offlineTiles',
-            error: err,
-            tile: { z: tile.z, x: tile.x, y: tile.y },
-          })
-          failed += 1
+
+    async function runBatch(batch: TileCoord[]): Promise<TileCoord[]> {
+      const retries: TileCoord[] = []
+      let cursor = 0
+      async function worker() {
+        while (!cancelled && cursor < batch.length) {
+          const tile = batch[cursor++]!
+          try {
+            const res = await fetch(tileUrl(tile), { cache: 'no-store' })
+            if (!res.ok) throw new Error(`status ${res.status}`)
+            const buf = await res.arrayBuffer()
+            await putTile(tile.sourceId, tile.z, tile.x, tile.y, buf)
+            completed += 1
+          } catch (err) {
+            logger.warn('Failed to download/cache offline tile', {
+              source: 'offlineTiles',
+              error: err,
+              tile: { z: tile.z, x: tile.x, y: tile.y },
+            })
+            retries.push(tile)
+            failed += 1
+          }
+          onProgress({ total, completed, failed })
         }
-        onProgress({ total, completed, failed })
       }
+      const workers = Array.from({ length: Math.min(CONCURRENCY, Math.max(1, batch.length)) }, () => worker())
+      await Promise.all(workers)
+      return retries
     }
-    const workers = Array.from({ length: Math.min(CONCURRENCY, tiles.length) }, () => worker())
-    await Promise.all(workers)
+
+    // First pass.
+    const toRetry = await runBatch(pending)
+
+    // Single retry pass for tiles that failed the first time.
+    if (!cancelled && toRetry.length > 0) {
+      // Reset failed count — retried tiles that succeed should not be counted as failures.
+      failed -= toRetry.length
+      await runBatch(toRetry)
+    }
+
     return { total, completed, failed }
   })()
 

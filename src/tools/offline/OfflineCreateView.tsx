@@ -1,4 +1,4 @@
-import { PiX, PiBackspace, PiTrash, PiPlus, PiStop, PiDownloadSimple, PiPencilSimple } from 'react-icons/pi'
+import { PiX, PiBackspace, PiTrash, PiPlus, PiDownloadSimple, PiPencilSimple } from 'react-icons/pi'
 import { formatBytes, iconButton, primaryButton } from './OfflineShared'
 import { basemaps, overlays } from '../../lib/mapSources'
 import { useOffline, DEFAULT_MAX_ZOOM_BY_SOURCE, OFFLINE_MIN_ZOOM } from './context'
@@ -8,8 +8,6 @@ export function CreateView({
   polygon,
   tileCount,
   selfIntersecting,
-  downloading,
-  progress,
   locked,
   onAdd,
   onUndo,
@@ -18,13 +16,10 @@ export function CreateView({
   onSetArea,
   onEditArea,
   onDownload,
-  onCancelDownload,
 }: {
   polygon: { latitude: number; longitude: number }[]
   tileCount: number
   selfIntersecting: boolean
-  downloading: boolean
-  progress: { total: number; completed: number; failed: number } | null
   locked: boolean
   onAdd: () => void
   onUndo: () => void
@@ -33,7 +28,6 @@ export function CreateView({
   onSetArea: () => void
   onEditArea: () => void
   onDownload: () => void
-  onCancelDownload: () => void
 }) {
   const { selectedSourceIds, toggleSourceSelection, customMaxZoom, setMaxZoomForSource, applicableSourceIds } =
     useOffline()
@@ -79,17 +73,17 @@ export function CreateView({
           <>
             <button
               aria-label="Remove last point"
-              disabled={polygon.length === 0 || downloading}
-              onClick={onUndo}
-              className={`${iconButton} ${polygon.length === 0 || downloading ? 'opacity-35' : ''}`}
-            >
-              <PiBackspace size={20} className="flex-shrink-0" />
-            </button>
+            disabled={polygon.length === 0}
+            onClick={onUndo}
+            className={`${iconButton} ${polygon.length === 0 ? 'opacity-35' : ''}`}
+          >
+            <PiBackspace size={20} className="flex-shrink-0" />
+          </button>
             <button
               aria-label="Clear"
-              disabled={polygon.length === 0 || downloading}
+              disabled={polygon.length === 0}
               onClick={onClear}
-              className={`${iconButton} ${polygon.length === 0 || downloading ? 'opacity-35' : ''}`}
+              className={`${iconButton} ${polygon.length === 0 ? 'opacity-35' : ''}`}
             >
               <PiTrash size={18} className="flex-shrink-0" />
             </button>
@@ -97,9 +91,8 @@ export function CreateView({
         ) : (
           <button
             aria-label="Edit area"
-            disabled={downloading}
             onClick={onEditArea}
-            className={`${iconButton} ${downloading ? 'opacity-35' : ''}`}
+            className={iconButton}
           >
             <PiPencilSimple size={18} className="flex-shrink-0" />
           </button>
@@ -107,7 +100,7 @@ export function CreateView({
       </div>
 
       {/* Add-point FAB (drawing phase only) */}
-      {!locked && !downloading ? (
+      {!locked ? (
         <button
           aria-label="Add point"
           onClick={onAdd}
@@ -119,7 +112,7 @@ export function CreateView({
 
       {/* Bottom action bar */}
       <div className="absolute left-4 right-4 bottom-9 bg-dark-900/94 rounded-2xl p-3 flex flex-col gap-2.5 z-20 max-h-[60vh] overflow-y-auto">
-        {locked && !downloading && applicableBasemaps.length + applicableOverlays.length > 0 ? (
+        {locked && applicableBasemaps.length + applicableOverlays.length > 0 ? (
           <div className="flex flex-col gap-2.5 text-xs">
             {/* Basemaps */}
             {applicableBasemaps.length > 0 && (
@@ -224,34 +217,7 @@ export function CreateView({
           </div>
         ) : null}
 
-        {progress && downloading ? (
-          <div className="flex flex-col gap-1.5">
-            <div className="bg-white/12 rounded h-1.5 overflow-hidden">
-              <div
-                className="bg-accent h-full transition-all duration-100"
-                style={{
-                  width: `${
-                    progress.total ? Math.min(100, ((progress.completed + progress.failed) / progress.total) * 100) : 0
-                  }%`,
-                }}
-              />
-            </div>
-            <div className="text-gray-300 text-xs text-center">
-              {progress.completed + progress.failed}/{progress.total}
-              {progress.failed > 0 ? ` (${progress.failed} failed)` : ''}
-            </div>
-            <div className="text-gray-500 text-xs text-center italic">
-              You can go back — the download continues in the background.
-            </div>
-          </div>
-        ) : null}
-
-        {downloading ? (
-          <button onClick={onCancelDownload} className={`${primaryButton} bg-gray-600 hover:bg-gray-700`}>
-            <PiStop size={18} className="flex-shrink-0" />
-            <span>Stop download</span>
-          </button>
-        ) : locked ? (
+        {locked ? (
           <button
             disabled={!canDownload}
             onClick={onDownload}

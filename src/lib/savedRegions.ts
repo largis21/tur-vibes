@@ -15,6 +15,10 @@ export type SavedOfflineRegion = {
   minZoom: number
   /** Max zoom per source used when downloading tiles. */
   maxZoomBySource: Record<string, number>
+  /** Download status. 'downloading' means the region was created but tiles are
+   *  not yet fully cached. 'complete' means all tiles have been fetched. Legacy
+   *  regions without this field are normalised to 'complete'. */
+  status: 'downloading' | 'complete'
 }
 
 type LegacyBounds = {
@@ -90,6 +94,9 @@ function normalize(value: unknown): SavedOfflineRegion | null {
       ? (r.maxZoomBySource as Record<string, number>)
       : {}
 
+  const status: SavedOfflineRegion['status'] =
+    r.status === 'downloading' ? 'downloading' : 'complete'
+
   return {
     id: r.id,
     polygon,
@@ -98,6 +105,7 @@ function normalize(value: unknown): SavedOfflineRegion | null {
     tileKeys,
     minZoom,
     maxZoomBySource,
+    status,
   }
 }
 
@@ -117,6 +125,7 @@ export function addSavedRegion(
   tileKeys: string[] = [],
   minZoom: number = 11,
   maxZoomBySource: Record<string, number> = {},
+  status: SavedOfflineRegion['status'] = 'complete',
 ): SavedOfflineRegion {
   const region: SavedOfflineRegion = {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -126,10 +135,19 @@ export function addSavedRegion(
     tileKeys,
     minZoom,
     maxZoomBySource,
+    status,
   }
   const regions = [...loadSavedRegions(), region]
   writeRegions(regions)
   return region
+}
+
+export function updateSavedRegion(
+  id: string,
+  patch: Partial<Pick<SavedOfflineRegion, 'status' | 'tileKeys'>>,
+): void {
+  const regions = loadSavedRegions().map((r) => (r.id === id ? { ...r, ...patch } : r))
+  writeRegions(regions)
 }
 
 export function removeSavedRegions(ids: Set<string>): SavedOfflineRegion[] {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { useActiveTool } from '../../lib/ActiveToolContext'
 import { useOffline } from './context'
 import { ListView } from './OfflineListView'
@@ -16,11 +16,10 @@ export function OfflineOverlay() {
     clearPolygon,
     selfIntersecting,
     tileCount,
-    downloading,
-    progress,
+    regionProgress,
     storageBytes,
     startDownload,
-    cancelDownload,
+    cancelRegionDownload,
     offlineMode,
     setOfflineMode,
     savedRegions,
@@ -30,16 +29,6 @@ export function OfflineOverlay() {
 
   const [mode, setMode] = useState<Mode>('list')
   const [areaLocked, setAreaLocked] = useState(false)
-  const wasDownloading = useRef(false)
-
-  // After a download finishes, the context clears the polygon. Return to
-  // the list view so the user sees their new saved region.
-  useEffect(() => {
-    if (wasDownloading.current && !downloading) {
-      if (polygon.length === 0) setMode('list')
-    }
-    wasDownloading.current = downloading
-  }, [downloading, polygon.length])
 
   function enterCreate() {
     clearPolygon()
@@ -48,22 +37,22 @@ export function OfflineOverlay() {
   }
 
   function exitCreate() {
-    if (downloading) {
-      // Let the download keep running — just return to the list.
-      setMode('list')
-      return
-    }
     clearPolygon()
     setAreaLocked(false)
     setMode('list')
   }
 
   function handleClose() {
-    // If a download is running, leave it running in the background.
-    if (mode === 'create' && !downloading) {
+    if (mode === 'create') {
       clearPolygon()
     }
     deactivateTool()
+  }
+
+  function handleDownload() {
+    startDownload()
+    // Polygon is cleared by startDownload; go straight to list where progress is shown.
+    setMode('list')
   }
 
   if (mode === 'create') {
@@ -72,8 +61,6 @@ export function OfflineOverlay() {
         polygon={polygon}
         tileCount={tileCount}
         selfIntersecting={selfIntersecting}
-        downloading={downloading}
-        progress={progress}
         locked={areaLocked}
         onAdd={addPolygonPoint}
         onUndo={removeLastPolygonPoint}
@@ -84,8 +71,7 @@ export function OfflineOverlay() {
         onBack={exitCreate}
         onSetArea={() => setAreaLocked(true)}
         onEditArea={() => setAreaLocked(false)}
-        onDownload={startDownload}
-        onCancelDownload={cancelDownload}
+        onDownload={handleDownload}
       />
     )
   }
@@ -100,10 +86,8 @@ export function OfflineOverlay() {
       savedRegions={savedRegions}
       regionSizes={regionSizes}
       onRemoveRegion={removeSavedRegion}
-      downloading={downloading}
-      progress={progress}
-      onResumeCreate={() => setMode('create')}
-      onCancelDownload={cancelDownload}
+      onCancelRegionDownload={cancelRegionDownload}
+      regionProgress={regionProgress}
     />
   )
 }
@@ -113,12 +97,15 @@ export function OfflineOverlay() {
  * Exported so offline/index.ts can attach it to the tool definition.
  */
 export function OfflineDownloadBadge() {
-  const { downloading, progress } = useOffline()
-  if (!downloading || !progress) return null
-  const pct = progress.total ? Math.round(((progress.completed + progress.failed) / progress.total) * 100) : 0
+  const { activeDownloadId, regionProgress } = useOffline()
+  if (!activeDownloadId) return null
+  const p = regionProgress[activeDownloadId]
+  if (!p) return null
+  const pct = p.total ? Math.round((p.downloaded / p.total) * 100) : 0
   return (
     <span className="bg-orange-500 text-white text-xs font-bold rounded-md px-1.5 py-0.5 ml-1 flex-shrink-0">
       {pct}%
     </span>
   )
 }
+
