@@ -35,6 +35,11 @@ export type ToolDefinition = {
    * an empty list (i.e. only the tool's own Overlay is rendered).
    */
   defaultUi?: DefaultUiKey[]
+  /**
+   * Bottom offset (px) for the CoordsBox when this tool is active.
+   * Use when the tool's own UI occupies the bottom-left area.
+   */
+  coordsBoxBottomOffset?: number
 }
 
 export function defineTool(tool: ToolDefinition): ToolDefinition {

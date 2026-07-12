@@ -98,7 +98,7 @@ export function MeasureProvider({ children }: { children: ReactNode }) {
       return
     }
     const totalDist = getTotalDistanceMeters(points)
-    const sampleCount = Math.min(60, Math.max(10, Math.round(totalDist / 100)))
+    const sampleCount = Math.min(50, Math.max(10, Math.round(totalDist / 100))) // API max is 50 points
     const sampledPoints = samplePointsAlongPath(points, sampleCount)
 
     const controller = new AbortController()

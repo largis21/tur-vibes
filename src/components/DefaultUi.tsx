@@ -24,6 +24,7 @@ export function DefaultUi({
   keys,
   bannerVisible = false,
   compassTopOffset,
+  coordsBoxBottomOffset,
   onOpenPoiTool,
 }: {
   keys: readonly DefaultUiKey[]
@@ -31,6 +32,8 @@ export function DefaultUi({
   bannerVisible?: boolean
   /** Optional override for the compass top offset (e.g. tool with a header). */
   compassTopOffset?: number
+  /** Optional bottom offset (px) for the CoordsBox (e.g. tool with bottom-left UI). */
+  coordsBoxBottomOffset?: number
   onOpenPoiTool?: () => void
 }) {
   const has = (key: DefaultUiKey) => (keys as readonly DefaultUiKey[]).includes(key)
@@ -60,7 +63,7 @@ export function DefaultUi({
   return (
     <>
       {has('compass') ? <Compass topOffset={compassTopOffset ?? (bannerVisible ? 72 : 16)} /> : null}
-      {has('coordsBox') && !hideNonCompass ? <CoordsBox /> : null}
+      {has('coordsBox') && !hideNonCompass ? <CoordsBox bottomOffset={coordsBoxBottomOffset} /> : null}
       {(fabButtons.length > 0 || hasActivePoiFilter) && !hideNonCompass ? (
         <div className="absolute right-3 bottom-5 flex flex-col gap-2 z-30">
           {hasActivePoiFilter && (

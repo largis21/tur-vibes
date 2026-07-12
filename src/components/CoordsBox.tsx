@@ -12,7 +12,7 @@ function formatCoord(coord: (LatLng & { accuracy?: number }) | null) {
   return `${coord.latitude.toFixed(5)}, ${coord.longitude.toFixed(5)}${coord.accuracy ? ` (±${Math.round(coord.accuracy)}m)` : ''}`
 }
 
-export function CoordsBox() {
+export function CoordsBox({ bottomOffset }: { bottomOffset?: number } = {}) {
   const { cursorCoordinate, mapRef } = useMap()
   const userPosition = useGeoLocation((state) => state.userPosition)
   const [gotoOpen, setGotoOpen] = useState(false)
@@ -78,7 +78,8 @@ export function CoordsBox() {
           }
         }}
         aria-label="Go to coordinate"
-        className="absolute left-3 bottom-5 bg-dark-900/75 rounded-lg px-2 py-1.5 flex flex-col items-start gap-0 z-20 text-left cursor-pointer hover:bg-dark-900 transition-colors"
+        className="absolute left-3 bg-dark-900/75 rounded-lg px-2 py-1.5 flex flex-col items-start gap-0 z-20 text-left cursor-pointer hover:bg-dark-900 transition-colors"
+        style={{ bottom: bottomOffset ?? 20 }}
       >
         <Row
           label={copiedLabel === 'Cursor' ? '✓ Copied' : 'Cursor'}

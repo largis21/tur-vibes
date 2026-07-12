@@ -84,6 +84,7 @@ function AppContent() {
             ? 88
             : undefined
         }
+        coordsBoxBottomOffset={activeTool.coordsBoxBottomOffset}
         onOpenPoiTool={activeToolId !== 'poi' ? () => setActiveToolId('poi') : undefined}
       />
       {isDefaultTool && offlineMode ? <OfflineModeBanner /> : null}

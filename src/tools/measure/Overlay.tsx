@@ -50,8 +50,9 @@ export function MeasureOverlay() {
           style={{
             position: 'absolute',
             bottom: 36,
-            right: 84,
             left: 12,
+            width: 'fit-content',
+            maxWidth: 'calc(100% - 102px)',
             background: 'rgba(20,20,20,0.82)',
             borderRadius: 12,
             padding: '8px 10px 6px',
@@ -186,7 +187,7 @@ function ElevationProfile({ profile }: { profile: ElevationSample[] }) {
       </div>
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        style={{ width: '100%', display: 'block', overflow: 'visible' }}
+        style={{ width: '100%', height: H, display: 'block', overflow: 'visible' }}
         aria-label="Elevation profile"
       >
         <defs>

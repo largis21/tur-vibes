@@ -12,4 +12,7 @@ export const measureTool = defineTool({
   MapChildren: MeasureMapChildren,
   Overlay: MeasureOverlay,
   defaultUi: ['coordsBox'],
+  // The elevation-profile panel occupies the bottom-left (bottom: 36px, ~90px tall);
+  // push the CoordsBox above it.
+  coordsBoxBottomOffset: 140,
 })
