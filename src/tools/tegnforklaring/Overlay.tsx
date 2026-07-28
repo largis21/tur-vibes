@@ -39,16 +39,8 @@ export function TegnforklaringOverlay() {
         <PiX size={20} color="#fff" style={{ display: 'block' }} />
       </button>
 
-      <img
-        src="/tegnforklaring/1.png"
-        alt="Tegnforklaring 1"
-        style={{ display: 'block', width: '100%' }}
-      />
-      <img
-        src="/tegnforklaring/2.png"
-        alt="Tegnforklaring 2"
-        style={{ display: 'block', width: '100%' }}
-      />
+      <img src="/tegnforklaring/1.png" alt="Tegnforklaring 1" style={{ display: 'block', width: '100%' }} />
+      <img src="/tegnforklaring/2.png" alt="Tegnforklaring 2" style={{ display: 'block', width: '100%' }} />
     </div>
   )
 }

@@ -4,12 +4,18 @@ import { measureTool } from './measure'
 import { offlineTool } from './offline'
 import { poiTool } from './poi'
 import { settingsTool } from './settings'
-import { listsTool } from './lists'
 import { bearingTool } from './bearing'
 import { tegnforklaringTool } from './tegnforklaring'
 
 /** Tools shown in the sidebar. The default tool is intentionally omitted. */
-export const tools: ToolDefinition[] = [measureTool, bearingTool, poiTool, offlineTool, listsTool, tegnforklaringTool, settingsTool]
+export const tools: ToolDefinition[] = [
+  measureTool,
+  bearingTool,
+  poiTool,
+  offlineTool,
+  tegnforklaringTool,
+  settingsTool,
+]
 
 export function getToolById(id: string | null): ToolDefinition | null {
   if (!id) return null
