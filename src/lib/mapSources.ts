@@ -99,6 +99,30 @@ export const MAP_SOURCES: MapSource[] = [
   },
 
   {
+    id: 'greenland-topo',
+    kind: 'basemap',
+    group: 'topo',
+    label: 'Greenland hiking map (OpenTopoMap)',
+    attribution: '© OpenTopoMap (CC-BY-SA), © OpenStreetMap contributors',
+    online: {
+      urlTemplate: 'https://a.tile.opentopomap.org/{z}/{x}/{y}.png',
+      tileSize: 256,
+      scheme: 'xyz',
+    },
+    offline: {
+      protocol: 'offline-greenland-topo',
+      maxZoom: 17,
+    },
+    maxZoom: 17,
+    bounds: {
+      minLon: -73,
+      minLat: 59,
+      maxLon: -11,
+      maxLat: 84,
+    },
+  },
+
+  {
     id: 'topo',
     kind: 'basemap',
     group: 'topo',
