@@ -5,7 +5,6 @@ import { RegionPreview } from '../../components/RegionPreview'
 import type { SavedOfflineRegion } from '../../lib/savedRegions'
 import type { RegionProgress } from './context'
 import { ToggleSwitch, formatBytes, primaryButton } from './OfflineShared'
-import { useNetworkConnection } from '../../lib/useNetworkConnection'
 
 export function ListView({
   onClose,
@@ -30,8 +29,6 @@ export function ListView({
   onCancelRegionDownload: (id: string) => Promise<void>
   regionProgress: Record<string, RegionProgress>
 }) {
-  const isOnline = useNetworkConnection()
-
   return (
     <ModalShell
       title="Offline maps"
@@ -40,15 +37,13 @@ export function ListView({
       scrollable
       zIndex={20}
     >
-      {isOnline && (
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex-1">
-            <div className="text-white text-sm font-bold">Offline mode</div>
-            <div className="text-gray-400 text-xs mt-0.5">Use only downloaded maps. No network requests.</div>
-          </div>
-          <ToggleSwitch checked={offlineMode} onChange={setOfflineMode} />
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex-1">
+          <div className="text-white text-sm font-bold">Offline mode</div>
+          <div className="text-gray-400 text-xs mt-0.5">Use only downloaded maps. No network requests.</div>
         </div>
-      )}
+        <ToggleSwitch checked={offlineMode} onChange={setOfflineMode} />
+      </div>
 
       <div className="text-gray-300 text-xs font-bold uppercase tracking-wider mt-1">Saved areas</div>
 
@@ -137,10 +132,7 @@ function SavedRegionsList({
             {/* Progress bar shown while downloading */}
             {isDownloading && (
               <div className="bg-white/12 rounded h-1 overflow-hidden">
-                <div
-                  className="bg-accent h-full transition-all duration-100"
-                  style={{ width: `${pct}%` }}
-                />
+                <div className="bg-accent h-full transition-all duration-100" style={{ width: `${pct}%` }} />
               </div>
             )}
 
@@ -175,4 +167,3 @@ function SavedRegionsList({
     </div>
   )
 }
-
