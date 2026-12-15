@@ -15,6 +15,7 @@ export const defaultTool = defineTool({
     'coordsBox',
     'menuButton',
     'steepnessButton',
+    'snowButton',
     'baseLayerButton',
     'terrainButton',
     'locateButton',
