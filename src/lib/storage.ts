@@ -13,6 +13,7 @@ export const STORAGE_KEYS = {
   lastRegion: 'tur-vibes:last-region',
   savedRegions: 'tur-vibes:saved-regions',
   steepnessOpacity: 'tur-vibes:steepness-opacity',
+  snowOpacity: 'tur-vibes:snow-opacity',
   permissions: 'tur-vibes:permissions',
   navigationBearings: 'tur-vibes:navigation:bearings',
   bearings: 'tur-vibes:bearings',

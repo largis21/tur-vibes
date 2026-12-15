@@ -4,6 +4,11 @@ import { NUMBER_CODEC, STORAGE_KEYS, STRING_CODEC, usePersistedState } from './s
 export type BaseLayer = 'topo' | 'satellite'
 
 type UiState = {
+  showSnow: boolean
+  setShowSnow: (value: boolean) => void
+  toggleSnow: () => void
+  snowOpacity: number
+  setSnowOpacity: (value: number) => void
   showSteepness: boolean
   toggleSteepness: () => void
   setShowSteepness: (value: boolean) => void
@@ -31,6 +36,14 @@ function clamp01(value: number): number {
 }
 
 export function UiStateProvider({ children }: { children: ReactNode }) {
+  const [showSnow, setShowSnow] = useState(false)
+  const toggleSnow = useCallback(() => setShowSnow((v) => !v), [])
+  const [snowOpacityRaw, setSnowOpacityRaw] = usePersistedState<number>(STORAGE_KEYS.snowOpacity, 0.5, {
+    codec: NUMBER_CODEC,
+    validate: (v): v is number => typeof v === 'number' && Number.isFinite(v),
+  })
+  const snowOpacity = clamp01(snowOpacityRaw)
+  const setSnowOpacity = useCallback((value: number) => setSnowOpacityRaw(clamp01(value)), [setSnowOpacityRaw])
   const [showSteepness, setShowSteepness] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [steepnessOpacityRaw, setSteepnessOpacityRaw] = usePersistedState<number>(
@@ -77,6 +90,7 @@ export function UiStateProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<UiState>(
     () => ({
+      showSnow, setShowSnow, toggleSnow, snowOpacity, setSnowOpacity,
       showSteepness,
       setShowSteepness,
       toggleSteepness,
@@ -93,6 +107,7 @@ export function UiStateProvider({ children }: { children: ReactNode }) {
       toggle3DTerrain,
     }),
     [
+      showSnow, toggleSnow, snowOpacity, setSnowOpacity,
       showSteepness,
       toggleSteepness,
       steepnessOpacity,

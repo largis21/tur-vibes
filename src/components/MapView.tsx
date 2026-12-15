@@ -50,7 +50,7 @@ type MapViewProps = {
 
 export function MapView({ activeToolId, children }: MapViewProps) {
   const { mapRef, cursorCoordinate, _publishRegion } = useMap();
-  const { showSteepness, steepnessOpacity, baseLayer, show3DTerrain } =
+  const { showSteepness, steepnessOpacity, showSnow, snowOpacity, baseLayer, show3DTerrain } =
     useUiState();
   const {
     open: openPointInfo,
@@ -297,6 +297,12 @@ export function MapView({ activeToolId, children }: MapViewProps) {
             </Source>
           ))}
 
+          {showSnow && (
+            <Source id="snow-online" type="raster" tileSize={256}
+              tiles={['https://kart.nve.no/enterprise/services/seNorgeGrid_png/ImageServer/WMSServer?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=sd&STYLES=&SRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=256&HEIGHT=256&FORMAT=image/png&TRANSPARENT=TRUE&TIME=' + new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Oslo' })]}>
+              <Layer id="snow-online-layer" type="raster" beforeId="anchor-markers" paint={{ 'raster-opacity': snowOpacity }} />
+            </Source>
+          )}
           {/* Render overlay sources (steepness) */}
           {showSteepness &&
             (() => {
@@ -399,3 +405,4 @@ export function MapView({ activeToolId, children }: MapViewProps) {
     </Map>
   );
 }
+

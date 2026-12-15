@@ -9,6 +9,7 @@ export type DefaultUiKey =
   | 'compass'
   | 'coordsBox'
   | 'steepnessButton'
+  | 'snowButton'
   | 'baseLayerButton'
   | 'terrainButton'
   | 'locateButton'

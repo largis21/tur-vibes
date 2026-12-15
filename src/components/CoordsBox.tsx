@@ -5,6 +5,8 @@ import { GotoModal } from './GotoModal'
 import { useGeoLocation } from '../state/geoLocation/useGeoLocation'
 import { bearingBetween } from '../lib/geoBearing'
 import { getDistanceMeters, formatDistance } from '../lib/geo'
+import { fetchSnowDepth } from '../lib/snow'
+import { useOffline } from '../tools/offline/context'
 import { fetchPointInfo, type PointInfo } from '../lib/elevation'
 
 function formatCoord(coord: (LatLng & { accuracy?: number }) | null) {
@@ -27,6 +29,18 @@ export function CoordsBox({ bottomOffset }: { bottomOffset?: number } = {}) {
     },
     (a, b) => a.latitude === b.latitude && a.longitude === b.longitude,
   )
+
+  const { offlineMode } = useOffline()
+  const [snowDepth, setSnowDepth] = useState<number | null>(null)
+  useEffect(() => {
+    setSnowDepth(null)
+    if (offlineMode) return
+    const controller = new AbortController()
+    const timer = setTimeout(() => {
+      fetchSnowDepth(cursor, controller.signal).then(setSnowDepth).catch(() => {})
+    }, 400)
+    return () => { clearTimeout(timer); controller.abort() }
+  }, [cursor, offlineMode])
 
   const [pointInfo, setPointInfo] = useState<PointInfo | null>(null)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -95,6 +109,11 @@ export function CoordsBox({ bottomOffset }: { bottomOffset?: number } = {}) {
             {pointInfo.elevation !== null ? `${Math.round(pointInfo.elevation)}m` : ''}
             {pointInfo.elevation !== null && pointInfo.slopeDeg !== null ? ', ' : ''}
             {pointInfo.slopeDeg !== null ? `${Math.round(pointInfo.slopeDeg)}°` : ''}
+          </span>
+        )}
+        {!offlineMode && (
+          <span className="text-white font-mono text-[10px] font-medium leading-normal">
+            ❄︎: {snowDepth === null ? '—' : snowDepth.toFixed(1) + ' cm'}
           </span>
         )}
         <Row

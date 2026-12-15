@@ -4,6 +4,7 @@ import { FabButton } from './FabButton'
 import { LocateButton } from './LocateButton'
 import { MenuButton } from './MenuButton'
 import { SearchButton } from './SearchButton'
+import { SnowButton } from './SnowButton'
 import { SteepnessButton } from './SteepnessButton'
 import { BaseLayerButton } from './BaseLayerButton'
 import { TerrainButton } from './TerrainButton'
@@ -45,11 +46,12 @@ export function DefaultUi({
   const hideNonCompass = pointInfoPoint != null || selectedPoiId != null
 
   // Search and 3D terrain require network access — hide them in offline mode.
-  const hiddenInOffline = new Set<DefaultUiKey>(['searchButton', 'terrainButton'])
+  const hiddenInOffline = new Set<DefaultUiKey>(['searchButton', 'terrainButton', 'snowButton'])
 
   const fabButtons = (
     [
       ['searchButton', <SearchButton key="search" />],
+      ['snowButton', <SnowButton key="snow" />],
       ['steepnessButton', <SteepnessButton key="steepness" />],
       ['baseLayerButton', <BaseLayerButton key="baseLayer" />],
       ['terrainButton', <TerrainButton key="terrain" />],
